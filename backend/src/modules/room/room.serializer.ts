@@ -41,8 +41,8 @@ interface StoredRoom {
   code: string;
   hostId: string;
   status: RoomStatus;
-  // in join order, which picks the next host
-  players: Player[];
+  // in join order, which picks the next host; visitorId missing on old ones
+  players: (Omit<Player, 'visitorId'> & { visitorId?: string | null })[];
   round: StoredRound | null;
   playedChallengeIds: string[];
   // missing on rooms stored before the filter existed
@@ -114,12 +114,16 @@ export function parseRoom(json: string, findChallenge: ChallengeLookup): Room {
   // stored before ids existed: derived from what told them apart
   const id = stored.id ?? deriveId(`room:${stored.code}:${stored.createdAt}`);
 
+  const players = stored.players.map((player) => {
+    return { ...player, visitorId: player.visitorId ?? null };
+  });
+
   return {
     id,
     code: stored.code,
     hostId: stored.hostId,
     status: stored.status,
-    players: new Map(stored.players.map((player) => [player.id, player])),
+    players: new Map(players.map((player) => [player.id, player])),
     round: round && challenge && {
       id: round.id ?? deriveId(`round:${id}:${round.startedAt}`),
       challenge,

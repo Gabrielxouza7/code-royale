@@ -40,15 +40,19 @@ export function toPublicRoom(room: Room): PublicRoom {
  * Create a new player with a fresh id and token.
  *
  * @param {string} name The player's name.
+ * @param {string | null} visitorId The browser it plays from, if it said.
  *
  * @returns {Player} The new player.
  */
-export function createPlayer(name: string): Player {
-
+export function createPlayer(
+  name: string,
+  visitorId: string | null,
+): Player {
   return {
     id: generatePlayerId(),
     name,
     token: generateToken(),
+    visitorId,
     joinedAt: Date.now(),
     socketId: null,
   };

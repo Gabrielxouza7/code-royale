@@ -77,7 +77,7 @@ function startScheduler(leaseMs = 60_000): Scheduler {
  */
 function lobby(code: string): Room {
 
-  const host = createPlayer('Ana');
+  const host = createPlayer('Ana', null);
 
   return {
     id: generateId(),

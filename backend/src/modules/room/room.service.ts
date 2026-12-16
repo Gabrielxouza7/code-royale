@@ -108,13 +108,17 @@ export class RoomService {
    * Create a room with the given player as host.
    *
    * @param {string} hostName The host's name.
+   * @param {string | null} visitorId The host's browser, if it said.
    *
    * @returns {Promise<JoinResult>} The new room and its host.
    *
    * @throws {TooManyRoomsError} When as many rooms exist as allowed.
    * @throws {RoomCodeGenerationError} When every code tried was taken.
    */
-  async create(hostName: string): Promise<JoinResult> {
+  async create(
+    hostName: string,
+    visitorId: string | null,
+  ): Promise<JoinResult> {
 
     const rooms = await this.store.count();
 
@@ -122,7 +126,7 @@ export class RoomService {
       throw new TooManyRoomsError({ rooms });
     }
 
-    const host = createPlayer(hostName);
+    const host = createPlayer(hostName, visitorId);
     const room = await this.createWithFreeCode(host);
 
     // nobody connected yet: the room expires if the host never shows up
@@ -142,15 +146,20 @@ export class RoomService {
    *
    * @param {string} code The room code.
    * @param {string} playerName The player's name.
+   * @param {string | null} visitorId The player's browser, if it said.
    *
    * @returns {Promise<JoinResult>} The room and the new player.
    *
    * @throws {RoomNotFoundError} When the room does not exist.
    * @throws {RoomFullError} When the room reached the player limit.
    */
-  async join(code: string, playerName: string): Promise<JoinResult> {
+  async join(
+    code: string,
+    playerName: string,
+    visitorId: string | null,
+  ): Promise<JoinResult> {
 
-    const player = createPlayer(playerName);
+    const player = createPlayer(playerName, visitorId);
 
     // the new player must connect within the grace period
     const { room } = await this.mutate(code, (room) => {

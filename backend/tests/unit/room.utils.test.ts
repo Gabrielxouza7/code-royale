@@ -47,7 +47,10 @@ function roomWith(players: Player[]): Room {
  * @returns {Player} The player.
  */
 function player(name: string, connected: boolean): Player {
-  return { ...createPlayer(name), socketId: connected ? `s-${name}` : null };
+  return {
+    ...createPlayer(name, null),
+    socketId: connected ? `s-${name}` : null,
+  };
 }
 
 describe('toPublicRoom', () => {
