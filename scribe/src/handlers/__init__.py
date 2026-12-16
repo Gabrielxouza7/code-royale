@@ -11,6 +11,7 @@ from src.handlers.game import room_created
 from src.handlers.game import round_finished
 from src.handlers.game import round_started
 from src.handlers.handler import Handler
+from src.handlers.lsp import lsp_session_ended
 from src.schemas.game import ExamplesRan
 from src.schemas.game import PlayerJoined
 from src.schemas.game import PlayerLeft
@@ -18,6 +19,7 @@ from src.schemas.game import RoomClosed
 from src.schemas.game import RoomCreated
 from src.schemas.game import RoundFinished
 from src.schemas.game import RoundStarted
+from src.schemas.lsp import LspSessionEnded
 
 
 # --- GLOBALS ---
@@ -29,4 +31,5 @@ HANDLERS: dict[str, Handler] = {
     'round.started': Handler(RoundStarted, round_started),
     'round.finished': Handler(RoundFinished, round_finished),
     'examples.ran': Handler(ExamplesRan, examples_ran),
+    'lsp.session.ended': Handler(LspSessionEnded, lsp_session_ended),
 }

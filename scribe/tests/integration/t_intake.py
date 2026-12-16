@@ -13,6 +13,7 @@ from src.models.base import Base
 from src.models.dead_event import DeadEvent
 from src.models.event import Event
 from src.models.example_run import ExampleRun
+from src.models.lsp_session import LspSession
 from src.models.room import Room
 from src.models.room_player import RoomPlayer
 from src.models.round import Round
@@ -266,6 +267,36 @@ def test_writes_a_whole_game(run: Run) -> None:
         assert stays[caio].leave_reason == 'room_closed'
         assert closed.close_reason == 'empty'
         assert len(await rows(database, Event)) == 10
+
+    run(body)
+
+
+def test_keeps_a_language_server_session(run: Run) -> None:
+    async def body(database: Database) -> None:
+        delivery = await deliver(
+            Intake(database, HANDLERS),
+            'lsp.session.ended',
+            {
+                'session_id': 'a1b2c3',
+                'player_id': None,
+                'language': None,
+                'outcome': 'refused',
+                'reason': 'bad_ticket',
+                'started_at': NOW,
+                'ended_at': NOW,
+                'setup_ms': None,
+                'first_reply_ms': None,
+                'messages_in': 0,
+                'messages_out': 0,
+                'messages_dropped': 0,
+                'active_sessions': 3,
+            },
+        )
+
+        [stored] = await rows(database, LspSession)
+
+        assert delivery.outcome == 'ack'
+        assert (stored.id, stored.reason) == ('a1b2c3', 'bad_ticket')
 
     run(body)
 
