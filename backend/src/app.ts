@@ -24,6 +24,9 @@ import {
 } from './modules/submission/submission.socket.js';
 import { systemRoutes } from './modules/system/system.routes.js';
 import { registerErrorHandlers } from './shared/errors/error-handler.js';
+import type { EventPublisher } from './shared/events/event-publisher.js';
+import { NatsEventPublisher } from './shared/events/nats-event-publisher.js';
+import { NoEventPublisher } from './shared/events/no-event-publisher.js';
 import { logStarted } from './shared/logging/lifecycle.js';
 import { loggerOptions } from './shared/logging/logger.js';
 import { registerRequestLog } from './shared/logging/request-log.js';
@@ -53,6 +56,7 @@ const JUDGE_MARGIN_MS = 10_000;
  */
 export interface AppOptions {
   executor?: CodeExecutor;
+  events?: EventPublisher;
   challengeService?: ChallengeService;
   emptyRoomTtlMs?: number;
   reconnectGraceMs?: number;
@@ -99,6 +103,11 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     logger: app.log,
   });
 
+  // what happens in the game, told to whoever listens; never waited on
+  const events = options.events ?? (config.natsUrl
+    ? new NatsEventPublisher(config.natsUrl, 'backend', app.log)
+    : new NoEventPublisher());
+
   const scheduler = new Scheduler(redis.client, {
     pollMs: options.schedulerPollMs ?? SCHEDULER_POLL_MS,
     leaseMs: SCHEDULER_LEASE_MS,
@@ -115,6 +124,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   const roomService = new RoomService(
     new RoomStore(redis.client, (id) => challengeService.find(id)),
     scheduler,
+    events,
     {
       emptyRoomTtlMs: options.emptyRoomTtlMs ?? config.emptyRoomTtlMs,
       reconnectGraceMs: options.reconnectGraceMs ?? config.reconnectGraceMs,
@@ -128,6 +138,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   const submissionService = new SubmissionService(
     roomService,
     new DraftStore(redis.client),
+    events,
     options.executor
       ?? new PistonExecutor(config.pistonUrl, config.pistonTimeoutMs),
     redis.client,
@@ -145,6 +156,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     submissionService,
     scheduler,
     redis.client,
+    events,
     {
       // drafts judged, then whatever got lost waited for and judged again
       finishTimeoutMs: judgeTimeoutMs * 3,
@@ -178,6 +190,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
       lsp: lspSecret !== undefined,
       piston: new URL(config.pistonUrl).origin,
       redis: new URL(options.redisUrl ?? config.redisUrl).host,
+      events: config.natsUrl ? new URL(config.natsUrl).host : false,
     });
   });
 
@@ -226,6 +239,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     await scheduler.stop();
     await roomSocket.drain();
     await io.of('/').adapter.close();
+    await events.close();
     await redis.close();
   });
 

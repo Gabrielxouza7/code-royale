@@ -3,6 +3,7 @@
  */
 
 // --- IMPORTS ---
+import type { EventPublisher } from '../../shared/events/event-publisher.js';
 import { generateId } from '../../shared/ids.js';
 import { generateRoomCode } from '../../shared/ids.js';
 import { tokensMatch } from '../../shared/ids.js';
@@ -78,11 +79,13 @@ export class RoomService {
    *
    * @param {RoomStore} store Where rooms are kept.
    * @param {Scheduler} scheduler Runs the delayed removals.
+   * @param {EventPublisher} events Where what happens to rooms is told.
    * @param {RoomServiceOptions} options Settings and dependencies.
    */
   constructor(
     private readonly store: RoomStore,
     private readonly scheduler: Scheduler,
+    private readonly events: EventPublisher,
     private readonly options: RoomServiceOptions,
   ) {
     scheduler.handle(ROOM_TTL_TASK, (code) => this.expireRoom(code));

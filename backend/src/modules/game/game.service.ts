@@ -3,6 +3,7 @@
  */
 
 // --- IMPORTS ---
+import type { EventPublisher } from '../../shared/events/event-publisher.js';
 import { describeError } from '../../shared/logging/error-fields.js';
 import { Event } from '../../shared/logging/events.js';
 import { log } from '../../shared/logging/events.js';
@@ -53,6 +54,7 @@ export class GameService {
    * @param {SubmissionService} submissionService Judges the submissions.
    * @param {Scheduler} scheduler Ends rounds on time.
    * @param {RedisClient} redis Holds the lock that closes a round.
+   * @param {EventPublisher} events Where what happens to rounds is told.
    * @param {GameServiceOptions} options Timeout and logger.
    */
   constructor(
@@ -61,6 +63,7 @@ export class GameService {
     private readonly submissionService: SubmissionService,
     private readonly scheduler: Scheduler,
     private readonly redis: RedisClient,
+    private readonly events: EventPublisher,
     private readonly options: GameServiceOptions,
   ) {
     scheduler.handle(ROUND_CLOCK_TASK, (code) => this.finish(code, 'time_up'));

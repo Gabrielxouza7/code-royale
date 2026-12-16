@@ -3,6 +3,7 @@
  */
 
 // --- IMPORTS ---
+import type { EventPublisher } from '../../shared/events/event-publisher.js';
 import { Event } from '../../shared/logging/events.js';
 import { WideEvent } from '../../shared/logging/wide-event.js';
 import { acquireLock } from '../../shared/redis/lock.js';
@@ -64,6 +65,7 @@ export class SubmissionService {
    *
    * @param {RoomService} roomService The room rules.
    * @param {DraftStore} drafts Where drafts are kept.
+   * @param {EventPublisher} events Where the runs are told.
    * @param {CodeExecutor} executor Runs the code in a sandbox.
    * @param {RedisClient} redis Holds the run locks.
    * @param {SubmissionServiceOptions} options Limits and logger.
@@ -71,6 +73,7 @@ export class SubmissionService {
   constructor(
     private readonly roomService: RoomService,
     private readonly drafts: DraftStore,
+    private readonly events: EventPublisher,
     private readonly executor: CodeExecutor,
     private readonly redis: RedisClient,
     private readonly options: SubmissionServiceOptions,
