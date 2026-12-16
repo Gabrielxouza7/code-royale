@@ -1,7 +1,7 @@
 {
   "id": "count-primes",
   "title": "Counting primes",
-  "description": "Read N and print how many prime numbers are less than or equal to N.\n\nConstraints: 1 ≤ N ≤ 10^6",
+  "description": "Read N and print how many prime numbers are less than or equal to N.\n\nConstraints: 1 ≤ N ≤ 2 × 10^5",
   "difficulty": "medium",
   "timeLimitSeconds": 600,
   "examples": [
@@ -16,7 +16,7 @@
     { "input": "1000", "output": "168" },
     { "input": "7919", "output": "1000" },
     { "input": "99991", "output": "9592" },
-    { "input": "500000", "output": "41538" },
-    { "input": "1000000", "output": "78498" }
+    { "input": "150000", "output": "13848" },
+    { "input": "200000", "output": "17984" }
   ]
 }
