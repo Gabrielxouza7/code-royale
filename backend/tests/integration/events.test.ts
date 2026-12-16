@@ -36,6 +36,62 @@ async function anaAndBob() {
 
 describe('events', () => {
 
+  it('tells a round from the room to the results', async () => {
+    const { server, ana, bob, anaClient, bobClient } = await anaAndBob();
+
+    await anaClient.emit('game:start');
+    await anaClient.waitFor((room) => room.status === 'PLAYING');
+    await bobClient.emit('submission:run', SUM);
+    await anaClient.emit('submission:submit', SUM);
+    await bobClient.emit('submission:submit', SUM);
+    await anaClient.waitFor((room) => room.status === 'FINISHED');
+
+    const { events } = server;
+
+    expect(events.names()).toEqual([
+      'room.created',
+      'player.joined',
+      'player.joined',
+      'round.started',
+      'examples.ran',
+      'round.finished',
+    ]);
+
+    const [room] = events.named('room.created');
+    const joined = events.named('player.joined');
+    const [started] = events.named('round.started');
+    const [ran] = events.named('examples.ran');
+    const [finished] = events.named('round.finished');
+
+    expect(room).toMatchObject({ code: ana.code });
+    expect(joined).toMatchObject([
+      { player_id: ana.playerId, room_id: room.room_id, joined_as: 'host' },
+      { player_id: bob.playerId, room_id: room.room_id, joined_as: 'player' },
+    ]);
+    expect(started).toMatchObject({
+      room_id: room.room_id,
+      number: 1,
+      players: 2,
+    });
+    expect(ran).toMatchObject({
+      round_id: started.round_id,
+      player_id: bob.playerId,
+      language: 'python',
+    });
+    expect(finished).toMatchObject({
+      round_id: started.round_id,
+      end_reason: 'everyone_judged',
+    });
+    expect(finished.results).toHaveLength(2);
+    expect(finished.results[0]).toMatchObject({
+      language: 'python',
+      passed: 4,
+      total: 4,
+      position: 1,
+      code_length: PROGRAMS.sum.length,
+    });
+  });
+
   it('tells who left and when the room went away', async () => {
     const { server, ana, bob, anaClient, bobClient } = await anaAndBob();
 

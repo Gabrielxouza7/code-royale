@@ -19,6 +19,8 @@ import type { SubmissionService } from '../submission/submission.service.js';
 import { GameAlreadyStartedError } from './game.errors.js';
 import { GameNotFinishedError } from './game.errors.js';
 import { NoChallengesError } from './game.errors.js';
+import { roundFinished } from './game.events.js';
+import { roundStarted } from './game.events.js';
 import { createRound } from './game.utils.js';
 import { everyoneJudged } from './game.utils.js';
 import { roundSummary } from './game.utils.js';
@@ -141,6 +143,8 @@ export class GameService {
       players: round.results.size,
       time_limit_s: round.challenge.timeLimitSeconds,
     });
+
+    this.events.publish('round.started', roundStarted(room, round));
   }
 
   /**
@@ -263,6 +267,11 @@ export class GameService {
           reason,
           ...roundSummary(change.room.round),
         });
+
+        this.events.publish(
+          'round.finished',
+          roundFinished(change.room, change.room.round, reason),
+        );
       }
 
     } finally {
