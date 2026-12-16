@@ -109,3 +109,27 @@ class Storage[Model: Base]:
         result = await session.execute(statement)
 
         return cast(CursorResult[Any], result).rowcount
+
+
+    async def set_where(
+        self,
+        session: AsyncSession,
+        values: Mapping[str, Any],
+        *conditions: ColumnElement[bool],
+    ) -> int:
+        """
+        Sets columns of the rows that match, over what they held.
+
+        :param session: The active database session.
+        :param values: Column names and their values.
+        :param conditions: What the rows must match.
+
+        :return: How many rows matched.
+        """
+        statement = (
+            update(self.model).where(*conditions).values(dict(values))
+        )
+
+        result = await session.execute(statement)
+
+        return cast(CursorResult[Any], result).rowcount
