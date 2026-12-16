@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"code-royale/lsp/internal/config"
+	"code-royale/lsp/internal/events"
 	"code-royale/lsp/internal/leases"
 	"code-royale/lsp/internal/ledger"
 )
@@ -22,12 +23,14 @@ const Prefix = "/lsp"
 
 // --- CODE ---
 
-// Shared is the state every instance of the service shares.
+// Shared is what every instance of the service shares.
 type Shared struct {
 	// spent tickets: each opens one session, on any instance
 	Ledger ledger.Ledger
 	// sessions per player, counted across instances
 	Leases leases.Leases
+	// where each connection's end is told
+	Events events.Publisher
 }
 
 // Server serves the health check and the language server sessions.
@@ -37,6 +40,7 @@ type Server struct {
 	limiter *limiter
 	ledger  ledger.Ledger
 	leases  leases.Leases
+	events  events.Publisher
 
 	// sessions run as users of their own
 	isolate bool
@@ -62,6 +66,7 @@ func New(
 		limiter:  newLimiter(cfg.MaxSessions),
 		ledger:   shared.Ledger,
 		leases:   shared.Leases,
+		events:   shared.Events,
 		isolate:  runtime.GOOS == "linux" && os.Geteuid() == 0,
 		sessions: sessions,
 	}
