@@ -13,15 +13,17 @@ welcome.
 
 ## Setting up
 
-You need Docker with Compose v2, Node 24 and, for the lsp service, Go 1.27.
+You need Docker with Compose v2, Node 24 and, for the lsp service, Go 1.27;
+for the scribe, Python 3.13 and [uv](https://docs.astral.sh/uv/).
 
-Piston and Redis run in Docker; the backend and the frontend run on your
+Piston, Redis, NATS and Postgres run in Docker; the backend and the frontend run on your
 machine. [deploy/README.md](deploy/README.md#development) has the steps,
 and each part's README covers its own settings:
 
 - [backend/README.md](backend/README.md)
 - [frontend/README.md](frontend/README.md)
 - [lsp/README.md](lsp/README.md)
+- [scribe/README.md](scribe/README.md)
 
 ## Adding a challenge
 
@@ -46,13 +48,14 @@ English only, 80 columns, one import per line, a docstring on every
 function. Read it before your first change; reviews point back to it.
 
 Before opening a pull request, run the checks of every part you touched.
-The backend and lsp tests need Redis on `127.0.0.1:6379` (the dev overlay
-starts it):
+The backend, lsp and scribe tests need Redis, NATS or Postgres on
+`127.0.0.1` (the dev overlay starts them):
 
 ```bash
 cd backend && npm run typecheck && npm test
 cd frontend && npm run typecheck && npm run lint && npm test
 cd lsp && go vet ./... && go test ./...
+cd scribe && uv sync && ./scripts/test
 ```
 
 New behavior comes with tests.
@@ -102,6 +105,7 @@ Each part has its own version, and the project has one for the release:
 | backend | `backend/package.json` |
 | frontend | `frontend/package.json` |
 | lsp | `lsp/VERSION` |
+| scribe | `scribe/pyproject.toml` |
 | the project | `VERSION`, used in the image tags |
 
 A pull request bumps the parts it changed: minor for features, patch for

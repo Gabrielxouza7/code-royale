@@ -9,6 +9,9 @@
 ![Socket.IO](https://img.shields.io/badge/Socket.IO-Realtime-010101)
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8)
 ![Redis](https://img.shields.io/badge/Redis-State-red)
+![NATS](https://img.shields.io/badge/NATS-Events-27AAE1)
+![Python](https://img.shields.io/badge/Python-3.13-3776AB)
+![Postgres](https://img.shields.io/badge/Postgres-Data-4169E1)
 ![Piston](https://img.shields.io/badge/Piston-Code%20Runner-orange)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
@@ -44,21 +47,40 @@ Play it at **[coderoyale.app](https://coderoyale.app)**.
 
 ## How it works
 
+```mermaid
+flowchart LR
+  browser["Browser"]
+  backend["backend<br/>rooms, rounds, judging"]
+  lsp["lsp service<br/>autocomplete"]
+  scribe["scribe<br/>keeps the data"]
+  piston["Piston<br/>runs the code"]
+  redis[("Redis<br/>rooms, rounds, timers")]
+  nats[("NATS<br/>events")]
+  postgres[("Postgres<br/>scribe's data")]
+
+  browser -- "http, Socket.IO" --> backend
+  browser -- "websocket" --> lsp
+  backend --> piston
+  backend --> redis
+  lsp --> redis
+  backend -- "publishes" --> nats
+  lsp -- "publishes" --> nats
+  nats -- "consumes" --> scribe
+  scribe --> postgres
 ```
-browser ──http, Socket.IO──▶ backend ──▶ Piston (runs the code)
-                                 │
-                                 ▼
-                               Redis (rooms, rounds, timers)
-                                 ▲
-        ──websocket────────▶ lsp service (autocomplete)
-```
+
+The backend and the lsp service only publish what happened, as events;
+the scribe keeps them. The whole picture, with a round, autocomplete,
+the events and how it scales, is in
+[docs/architecture.md](docs/architecture.md).
 
 | Part | What it is | Stack |
 |---|---|---|
 | [frontend](frontend/) | the game's pages | React, TypeScript, Vite, Monaco |
-| [backend](backend/) | rooms, rounds, judging | Node, TypeScript, Fastify, Socket.IO, Redis |
-| [lsp](lsp/) | a language server per editor | Go, Redis |
-| [deploy](deploy/) | Docker Compose for the whole thing | Docker, Piston, Redis |
+| [backend](backend/) | rooms, rounds, judging | Node, TypeScript, Fastify, Socket.IO, Redis, NATS |
+| [lsp](lsp/) | a language server per editor | Go, Redis, NATS |
+| [scribe](scribe/) | keeps the data: the events, as metrics | Python, FastAPI, NATS, Postgres |
+| [deploy](deploy/) | Docker Compose for the whole thing | Docker, Piston, Redis, NATS, Postgres |
 
 Player code runs in [Piston](https://github.com/engineer-man/piston), self hosted.
 
@@ -73,6 +95,8 @@ Player code runs in [Piston](https://github.com/engineer-man/piston), self hoste
 | **Backend** | Node 24, Fastify |
 | **Realtime** | Socket.IO, with the Redis adapter across instances |
 | **State** | Redis: rooms, rounds, timers, locks |
+| **Events** | NATS JetStream, published by the backend and the lsp service |
+| **Data** | Python 3.13, FastAPI, SQLAlchemy, Alembic, Postgres |
 | **Code runner** | Piston, self hosted |
 | **Language servers** | pyright, typescript-language-server, gopls, clangd, rust-analyzer, jdtls |
 | **Containers** | Docker Compose, nginx for the frontend |
@@ -101,8 +125,10 @@ and each part's README covers its own settings.
 backend/       # game server; challenges/ holds the challenge files
 frontend/      # web client
 lsp/           # language server service
+scribe/        # data service: consumes the events, writes Postgres
+schemas/       # JSON Schemas of the events
 deploy/        # compose files and Piston config
-docs/          # code guidelines and images
+docs/          # architecture, code guidelines and images
 .github/       # CI: tests, and images for Docker Hub
 VERSION        # release version, used in the image tags
 ```
@@ -117,10 +143,11 @@ hidden tests. The format is in
 
 ```bash
 cd deploy && docker compose -f docker-compose.yaml \
-  -f docker-compose-dev.yaml up -d redis   # backend and lsp tests need it
+  -f docker-compose-dev.yaml up -d redis nats postgres   # what tests need
 cd backend && npm test
 cd frontend && npm test
 cd lsp && go test ./...
+cd scribe && uv sync && ./scripts/test
 ```
 
 CI runs them on every pull request and again on every merge to `main`.
