@@ -21,6 +21,7 @@ import type { DraftStore } from './draft.store.js';
 import { AlreadySubmittedError } from './submission.errors.js';
 import { NoSubmissionError } from './submission.errors.js';
 import { RunInProgressError } from './submission.errors.js';
+import { examplesRan } from './submission.events.js';
 import type { ExampleResult } from './submission.types.js';
 import type { TestStatus } from './submission.types.js';
 import type { Verdict } from './submission.types.js';
@@ -132,6 +133,12 @@ export class SubmissionService {
 
       const examples = round.challenge.examples;
       const results = await this.runCases(draft, examples, event);
+
+      // only a run the executor answered counts, never a failed one
+      this.events.publish(
+        'examples.ran',
+        examplesRan(round.id, playerId, draft.language),
+      );
 
       const outcomes = examples.map((example, index) => {
         const result = results[index] as ExecutionResult;

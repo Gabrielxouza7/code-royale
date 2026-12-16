@@ -3,6 +3,7 @@
  */
 
 // --- IMPORTS ---
+import { PROGRAMS } from '../helpers/fake-executor.js';
 import { createRoom } from '../helpers/test-server.js';
 import { joinRoom } from '../helpers/test-server.js';
 import { startServer } from '../helpers/test-server.js';
@@ -10,6 +11,9 @@ import { TestClient } from '../helpers/test-server.js';
 import { describe } from 'vitest';
 import { expect } from 'vitest';
 import { it } from 'vitest';
+
+// --- GLOBALS ---
+const SUM = { language: 'python', code: PROGRAMS.sum };
 
 // --- CODE ---
 /**
@@ -53,5 +57,22 @@ describe('events', () => {
     expect(events.named('room.closed')).toMatchObject([
       { room_id: room.room_id, reason: 'empty' },
     ]);
+  });
+
+  it('never tells a run the executor could not answer', async () => {
+    const { server, anaClient } = await anaAndBob();
+
+    await anaClient.emit('game:start');
+    await anaClient.waitFor((room) => room.status === 'PLAYING');
+
+    const failed = await anaClient.emit('submission:run', {
+      language: 'python',
+      code: PROGRAMS.unavailable,
+    });
+
+    await anaClient.emit('submission:run', SUM);
+
+    expect(failed).toMatchObject({ error: 'executor_unavailable_error' });
+    expect(server.events.named('examples.ran')).toHaveLength(1);
   });
 });
