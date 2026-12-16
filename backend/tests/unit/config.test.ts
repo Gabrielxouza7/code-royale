@@ -42,7 +42,7 @@ describe('config', () => {
     expect(config).toMatchObject({
       logLevel: 'debug',
       corsOrigins: ['http://localhost:5173'],
-      reconnectGraceMs: 10_000,
+      reconnectGraceMs: 60_000,
       maxPlayersPerRoom: 20,
       maxRooms: 1000,
       challengesDir: undefined,

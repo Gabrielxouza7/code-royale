@@ -59,7 +59,7 @@ Read from the env or `.env`. Only `REDIS_URL` is required.
 | `MAX_CODE_LENGTH` | `64000` | characters per program |
 | `MAX_CONCURRENT_RUNS` | `16` | example runs at once, across all rooms and instances |
 | `EMPTY_ROOM_TTL_SECONDS` | `60` | how long an empty room lives |
-| `RECONNECT_GRACE_SECONDS` | `10` | how long a dropped player keeps their seat |
+| `RECONNECT_GRACE_SECONDS` | `60` | how long a dropped player keeps their seat |
 | `LOG_LEVEL` | `debug` | lowest level logged; `info` hides draft saves |
 
 ## Logs
