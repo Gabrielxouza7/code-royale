@@ -32,6 +32,9 @@ x-backend-env: &backend-env
   # rooms, rounds, timers and broadcasts, shared by every instance
   REDIS_URL: redis://redis:6379
 
+  # where what happens in a game is published; unset turns events off
+  NATS_URL: nats://nats:4222
+
 # --- scribe environment ---
 x-scribe-env: &scribe-env
 
@@ -61,6 +64,9 @@ x-lsp-env: &lsp-env
 
   # spent tickets and sessions per player, shared by every instance
   REDIS_URL: redis://redis:6379
+
+  # where each session is published when it ends; unset turns events off
+  NATS_URL: nats://nats:4222
 
 # --- piston environment ---
 x-piston-env: &piston-env
@@ -140,6 +146,7 @@ services:
       - edge
       - internal
       - state
+      - events
 
   scribe-migrate:
     build:
@@ -214,6 +221,7 @@ services:
     networks:
       - edge
       - state
+      - events
 
   # --- data services ---
   redis:
