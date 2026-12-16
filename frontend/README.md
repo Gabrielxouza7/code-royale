@@ -56,6 +56,11 @@ The room page switches screens (lobby, round, results) on each state the
 server sends. The editor's code is saved in the browser and synced to the
 server, which submits it when time runs out.
 
+The browser also keeps a random visitor id, made on the first visit and
+sent when creating or joining a room. It only lets the metrics count
+people across rooms: it is not tied to a name, an account or anything
+else about the person.
+
 `Dockerfile` builds the bundle and serves it with nginx on port 8080.
 
 Code style: [docs/code-guidelines.md](../docs/code-guidelines.md). UI text
