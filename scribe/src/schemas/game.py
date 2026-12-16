@@ -50,3 +50,19 @@ class RoomClosed(BaseModel):
     room_id: UUID
     reason: Literal['empty', 'expired']
     closed_at: datetime
+
+
+class RoundStarted(BaseModel):
+    """
+    A round started.
+    """
+
+    round_id: UUID
+    room_id: UUID
+    number: int
+    challenge_id: str
+    difficulty: Literal['easy', 'medium', 'hard']
+    difficulties: list[str]
+    time_limit_seconds: int
+    players: int
+    started_at: datetime

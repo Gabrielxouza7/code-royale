@@ -6,10 +6,12 @@ Game events written to the metrics tables.
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.models.room import Room
 from src.models.room_player import RoomPlayer
+from src.models.round import Round
 from src.schemas.game import PlayerJoined
 from src.schemas.game import PlayerLeft
 from src.schemas.game import RoomClosed
 from src.schemas.game import RoomCreated
+from src.schemas.game import RoundStarted
 from src.storage.base import Storage
 
 
@@ -19,6 +21,7 @@ ROOM_CLOSED = 'room_closed'
 
 rooms = Storage(Room)
 room_players = Storage(RoomPlayer)
+rounds = Storage(Round)
 
 
 # --- CODE ---
@@ -100,3 +103,36 @@ async def room_closed(session: AsyncSession, data: RoomClosed) -> None:
         {'left_at': data.closed_at, 'leave_reason': ROOM_CLOSED},
         RoomPlayer.room_id == data.room_id,
     )
+
+
+async def round_started(session: AsyncSession, data: RoundStarted) -> None:
+    """
+    Stores a round that started.
+
+    :param session: The event's session.
+    :param data: The event's data.
+
+    :return: None.
+    """
+    await rounds.add(session, round_row(data))
+
+
+def round_row(data: RoundStarted) -> dict[str, object]:
+    """
+    The row of a round, from the event of its start.
+
+    :param data: The event's data.
+
+    :return: The row, without its end.
+    """
+    return {
+        'id': data.round_id,
+        'room_id': data.room_id,
+        'number': data.number,
+        'challenge_id': data.challenge_id,
+        'difficulty': data.difficulty,
+        'difficulties': data.difficulties,
+        'time_limit_seconds': data.time_limit_seconds,
+        'players': data.players,
+        'started_at': data.started_at,
+    }

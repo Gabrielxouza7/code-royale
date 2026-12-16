@@ -7,11 +7,13 @@ from src.handlers.game import player_joined
 from src.handlers.game import player_left
 from src.handlers.game import room_closed
 from src.handlers.game import room_created
+from src.handlers.game import round_started
 from src.handlers.handler import Handler
 from src.schemas.game import PlayerJoined
 from src.schemas.game import PlayerLeft
 from src.schemas.game import RoomClosed
 from src.schemas.game import RoomCreated
+from src.schemas.game import RoundStarted
 
 
 # --- GLOBALS ---
@@ -20,4 +22,5 @@ HANDLERS: dict[str, Handler] = {
     'player.joined': Handler(PlayerJoined, player_joined),
     'player.left': Handler(PlayerLeft, player_left),
     'room.closed': Handler(RoomClosed, room_closed),
+    'round.started': Handler(RoundStarted, round_started),
 }
