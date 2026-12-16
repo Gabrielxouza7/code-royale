@@ -6,10 +6,21 @@ the scribe that keeps the data, Redis, NATS, Postgres, and
 
 Every image is built from the source in this repo.
 
-Images built from `main` are also published on Docker Hub as
-`edu3983/code-royale:<service>-<version>-<commit>`, e.g.
-`backend-0.1.0-abc1234`, and as `<service>-latest`, which follows the last
-merge.
+## Images on Docker Hub
+
+Every merge to `main` publishes the image of each service, `backend`,
+`frontend`, `lsp` and `scribe`, to
+[edu3983/code-royale](https://hub.docker.com/r/edu3983/code-royale) on
+Docker Hub, by the `release` workflow.
+
+| Tag | What it is |
+|---|---|
+| `<service>-<version>-<commit>` | one build, e.g. `backend-0.15.1-85ee809`: `<version>` is the project's [VERSION](../VERSION) |
+| `<service>-latest` | the last merge to `main` |
+
+```bash
+docker pull edu3983/code-royale:backend-latest
+```
 
 ## Requirements
 

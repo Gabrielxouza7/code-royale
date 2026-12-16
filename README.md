@@ -1,6 +1,7 @@
 ![Code Royale](docs/banner.svg)
 
 [![CI](https://github.com/eduardokairalla1/code-royale/actions/workflows/release.yaml/badge.svg?branch=main)](https://github.com/eduardokairalla1/code-royale/actions/workflows/release.yaml)
+[![Docker Hub](https://img.shields.io/badge/Docker%20Hub-edu3983%2Fcode--royale-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/edu3983/code-royale)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Backend%20%2B%20Frontend-3178C6)
 ![Node](https://img.shields.io/badge/Node-24-5FA04E)
 ![React](https://img.shields.io/badge/React-19-61DAFB)
@@ -100,7 +101,7 @@ Player code runs in [Piston](https://github.com/engineer-man/piston), self hoste
 | **Code runner** | Piston, self hosted |
 | **Language servers** | pyright, typescript-language-server, gopls, clangd, rust-analyzer, jdtls |
 | **Containers** | Docker Compose, nginx for the frontend |
-| **CI** | GitHub Actions, images on Docker Hub |
+| **CI** | GitHub Actions, images on [Docker Hub](https://hub.docker.com/r/edu3983/code-royale) |
 
 ## Running it
 
@@ -114,6 +115,11 @@ docker compose up -d --build
 
 The first start takes a few minutes while Piston installs the languages.
 Then open http://localhost:8080.
+
+Every merge to `main` also publishes each service's image to
+[Docker Hub](https://hub.docker.com/r/edu3983/code-royale), tagged
+`<service>-<version>-<commit>` and `<service>-latest`; see
+[deploy/README.md](deploy/README.md#images-on-docker-hub).
 
 To work on the code, run Piston in Docker and the services on your
 machine. [deploy/README.md](deploy/README.md#development) has the steps,
