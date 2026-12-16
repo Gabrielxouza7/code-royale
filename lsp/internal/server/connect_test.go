@@ -311,7 +311,7 @@ func TestPanicIsLoggedAsFailure(t *testing.T) {
 	// as connect does: emit deferred first, so it runs last
 	func() {
 		event := newSessionEvent(1)
-		defer event.emit(logger)
+		defer event.emit(logger, events.None{})
 		defer event.recover()
 
 		panic("boom")

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"time"
 
+	"code-royale/lsp/internal/events"
 	"code-royale/lsp/internal/leases"
 	"code-royale/lsp/internal/ledger"
 	"code-royale/lsp/internal/logging"
@@ -144,8 +145,31 @@ func (e *sessionEvent) emitStarted(logger *slog.Logger) {
 	)
 }
 
-// emit writes the event: an error when the service or a server broke.
-func (e *sessionEvent) emit(logger *slog.Logger) {
+// sessionEnded is the published event: the facts, never the code.
+type sessionEnded struct {
+	SessionID       string    `json:"session_id"`
+	PlayerID        *string   `json:"player_id"`
+	Language        *string   `json:"language"`
+	Outcome         string    `json:"outcome"`
+	Reason          string    `json:"reason"`
+	StartedAt       time.Time `json:"started_at"`
+	EndedAt         time.Time `json:"ended_at"`
+	SetupMS         *int64    `json:"setup_ms"`
+	FirstReplyMS    *int64    `json:"first_reply_ms"`
+	MessagesIn      int64     `json:"messages_in"`
+	MessagesOut     int64     `json:"messages_out"`
+	MessagesDropped int64     `json:"messages_dropped"`
+	ActiveSessions  int       `json:"active_sessions"`
+}
+
+// emit logs the event, an error when the service or a server broke, and
+// publishes it when a player's ticket was behind it.
+func (e *sessionEvent) emit(logger *slog.Logger, publisher events.Publisher) {
+
+	// anyone may knock without a ticket: only logged, never kept as a fact
+	if e.ticketID != "" {
+		publisher.Publish("lsp.session.ended", e.ended())
+	}
 
 	level := slog.LevelInfo
 
@@ -158,6 +182,34 @@ func (e *sessionEvent) emit(logger *slog.Logger) {
 	}
 
 	logging.Log(logger, level, logging.Session, e.attrs()...)
+}
+
+// ended is the event's published data; what never happened is null.
+func (e *sessionEvent) ended() sessionEnded {
+
+	ended := sessionEnded{
+		SessionID:      e.id,
+		PlayerID:       orNull(e.playerID),
+		Language:       orNull(e.language),
+		Outcome:        e.outcome,
+		Reason:         e.reason,
+		StartedAt:      e.started.UTC(),
+		EndedAt:        time.Now().UTC(),
+		ActiveSessions: e.active,
+	}
+
+	// refused before a session ran: nothing else happened
+	if e.stats == nil {
+		return ended
+	}
+
+	ended.SetupMS = msOrNull(e.stats.SetupDuration)
+	ended.FirstReplyMS = msOrNull(e.stats.FirstReply)
+	ended.MessagesIn = e.stats.MessagesIn.Load()
+	ended.MessagesOut = e.stats.MessagesOut.Load()
+	ended.MessagesDropped = e.stats.MessagesDrop.Load()
+
+	return ended
 }
 
 // attrs are the event's fields; empty ones are left out.
@@ -246,6 +298,28 @@ func appendSet(attrs []slog.Attr, key, value string) []slog.Attr {
 	}
 
 	return append(attrs, slog.String(key, value))
+}
+
+// orNull is a string, or null when empty.
+func orNull(value string) *string {
+
+	if value == "" {
+		return nil
+	}
+
+	return &value
+}
+
+// msOrNull is a duration in milliseconds, or null when it never ran.
+func msOrNull(duration time.Duration) *int64 {
+
+	if duration == 0 {
+		return nil
+	}
+
+	ms := duration.Milliseconds()
+
+	return &ms
 }
 
 // refusalReason names why a connection was turned away: a fixed set.
