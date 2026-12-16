@@ -72,11 +72,14 @@ jobs:
           --health-retries 10
     env:
       REDIS_URL: redis://localhost:6379
+      NATS_URL: nats://localhost:4222
     defaults:
       run:
         working-directory: lsp
     steps:
       - uses: actions/checkout@v5
+      # services cannot take a command, and jetstream needs -js
+      - run: docker run -d -p 4222:4222 nats:2-alpine -js
       - uses: actions/setup-go@v6
         with:
           go-version-file: lsp/go.mod

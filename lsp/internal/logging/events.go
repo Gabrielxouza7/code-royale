@@ -15,6 +15,9 @@ const (
 	SessionStarted Event = "session_started"
 	Session        Event = "session"
 	ServerStderr   Event = "server_stderr"
+
+	// an event could not be published; the session goes on
+	EventPublishFailed Event = "event_publish_failed"
 )
 
 // --- CODE ---
