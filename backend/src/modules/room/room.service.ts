@@ -17,6 +17,11 @@ import { RoomCodeGenerationError } from './room.errors.js';
 import { RoomFullError } from './room.errors.js';
 import { RoomNotFoundError } from './room.errors.js';
 import { TooManyRoomsError } from './room.errors.js';
+import type { JoinedAs } from './room.events.js';
+import { playerJoined } from './room.events.js';
+import { playerLeft } from './room.events.js';
+import { roomClosed } from './room.events.js';
+import { roomCreated } from './room.events.js';
 import type { RoomChange } from './room.store.js';
 import type { RoomStore } from './room.store.js';
 import type { Player } from './room.types.js';
@@ -141,6 +146,9 @@ export class RoomService {
       rooms: rooms + 1,
     });
 
+    this.events.publish('room.created', roomCreated(room));
+    this.events.publish('player.joined', playerJoined(room, host, 'host'));
+
     return { room, player: host };
   }
 
@@ -165,7 +173,7 @@ export class RoomService {
     const player = createPlayer(playerName, visitorId);
 
     // the new player must connect within the grace period
-    const { room } = await this.mutate(code, (room) => {
+    const change = await this.mutate(code, (room): JoinedAs => {
 
       // room reached the player limit
       if (room.players.size >= this.options.maxPlayersPerRoom) {
@@ -176,7 +184,12 @@ export class RoomService {
       }
 
       room.players.set(player.id, player);
+
+      // mid round: they watch until the next one
+      return room.status === 'PLAYING' ? 'late' : 'player';
     });
+
+    const { room, result: joinedAs } = change;
 
     log(this.options.logger, 'info', Event.PlayerJoined, {
       room_code: room.code,
@@ -184,6 +197,8 @@ export class RoomService {
       players: room.players.size,
       status: room.status,
     });
+
+    this.events.publish('player.joined', playerJoined(room, player, joinedAs));
 
     return { room, player };
   }
@@ -452,6 +467,8 @@ export class RoomService {
       players: room.players.size,
     });
 
+    this.events.publish('player.left', playerLeft(playerId, reason));
+
     // last player gone: drop the room
     if (room.players.size === 0) {
       await this.deleteRoom(room, 'empty');
@@ -516,6 +533,8 @@ export class RoomService {
       age_ms: Date.now() - room.createdAt,
       rounds: room.playedChallengeIds.length,
     });
+
+    this.events.publish('room.closed', roomClosed(room, reason));
   }
 
   /**
