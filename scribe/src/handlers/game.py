@@ -4,10 +4,12 @@ Game events written to the metrics tables.
 
 # --- IMPORTS ---
 from sqlalchemy.ext.asyncio import AsyncSession
+from src.models.example_run import ExampleRun
 from src.models.room import Room
 from src.models.room_player import RoomPlayer
 from src.models.round import Round
 from src.models.round_result import RoundResult
+from src.schemas.game import ExamplesRan
 from src.schemas.game import PlayerJoined
 from src.schemas.game import PlayerLeft
 from src.schemas.game import RoomClosed
@@ -25,6 +27,7 @@ rooms = Storage(Room)
 room_players = Storage(RoomPlayer)
 rounds = Storage(Round)
 round_results = Storage(RoundResult)
+example_runs = Storage(ExampleRun)
 
 
 # --- CODE ---
@@ -144,6 +147,18 @@ async def round_finished(session: AsyncSession, data: RoundFinished) -> None:
         {'round_id': data.round_id, **result.model_dump()}
         for result in data.results
     ])
+
+
+async def examples_ran(session: AsyncSession, data: ExamplesRan) -> None:
+    """
+    Stores a run of the examples.
+
+    :param session: The event's session.
+    :param data: The event's data.
+
+    :return: None.
+    """
+    await example_runs.add(session, data.model_dump())
 
 
 def round_row(data: RoundStarted) -> dict[str, object]:

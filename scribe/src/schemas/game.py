@@ -92,3 +92,14 @@ class RoundFinished(RoundStarted):
     ended_at: datetime
     end_reason: Literal['time_up', 'everyone_judged']
     results: list[Result]
+
+
+class ExamplesRan(BaseModel):
+    """
+    A player ran their code against the round's examples.
+    """
+
+    round_id: UUID
+    player_id: UUID
+    language: str
+    ran_at: datetime
