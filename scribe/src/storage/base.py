@@ -4,11 +4,17 @@ Base storage.
 
 # --- IMPORTS ---
 from collections.abc import Mapping
+from sqlalchemy import ColumnElement
+from sqlalchemy import CursorResult
+from sqlalchemy import func
 from sqlalchemy import inspect
+from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from src.err.not_recorded_yet_error import NotRecordedYetError
 from src.models.base import Base
 from typing import Any
+from typing import cast
 
 
 # --- CODE ---
@@ -49,3 +55,57 @@ class Storage[Model: Base]:
         )
 
         return (await session.execute(statement)).first() is not None
+
+
+    async def fill(
+        self, session: AsyncSession, key: Any, values: Mapping[str, Any]
+    ) -> None:
+        """
+        Fills columns of a row that must exist; a column already filled
+        keeps its value, so the first fact wins.
+
+        :param session: The active database session.
+        :param key: The row's primary key.
+        :param values: Column names and their values.
+
+        :raises NotRecordedYetError: If the row is not stored yet.
+
+        :return: None.
+        """
+        filled = await self.fill_where(session, values, self._key == key)
+
+        # its own event did not land yet: try again later
+        if not filled:
+            raise NotRecordedYetError(f'{self.model.__tablename__} {key}')
+
+
+    async def fill_where(
+        self,
+        session: AsyncSession,
+        values: Mapping[str, Any],
+        *conditions: ColumnElement[bool],
+    ) -> int:
+        """
+        Fills columns of the rows that match; filled columns keep their
+        value.
+
+        :param session: The active database session.
+        :param values: Column names and their values.
+        :param conditions: What the rows must match.
+
+        :return: How many rows matched.
+        """
+        columns = inspect(self.model).columns
+
+        statement = (
+            update(self.model)
+            .where(*conditions)
+            .values({
+                name: func.coalesce(columns[name], value)
+                for name, value in values.items()
+            })
+        )
+
+        result = await session.execute(statement)
+
+        return cast(CursorResult[Any], result).rowcount
