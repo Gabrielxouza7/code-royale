@@ -40,3 +40,13 @@ class PlayerLeft(BaseModel):
     player_id: UUID
     reason: Literal['leave', 'grace_expired']
     left_at: datetime
+
+
+class RoomClosed(BaseModel):
+    """
+    A room went away: its last player left, or nobody came back.
+    """
+
+    room_id: UUID
+    reason: Literal['empty', 'expired']
+    closed_at: datetime

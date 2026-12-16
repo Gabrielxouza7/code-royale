@@ -8,6 +8,7 @@ from src.models.room import Room
 from src.models.room_player import RoomPlayer
 from src.schemas.game import PlayerJoined
 from src.schemas.game import PlayerLeft
+from src.schemas.game import RoomClosed
 from src.schemas.game import RoomCreated
 from src.storage.base import Storage
 
@@ -77,3 +78,25 @@ async def player_left(session: AsyncSession, data: PlayerLeft) -> None:
 
     if not replaced:
         await room_players.fill(session, data.player_id, values)
+
+
+async def room_closed(session: AsyncSession, data: RoomClosed) -> None:
+    """
+    Closes a room, and every stay still open in it.
+
+    :param session: The event's session.
+    :param data: The event's data.
+
+    :return: None.
+    """
+    await rooms.fill(session, data.room_id, {
+        'closed_at': data.closed_at,
+        'close_reason': data.reason,
+    })
+
+    # stays already ended keep their own end
+    await room_players.fill_where(
+        session,
+        {'left_at': data.closed_at, 'leave_reason': ROOM_CLOSED},
+        RoomPlayer.room_id == data.room_id,
+    )

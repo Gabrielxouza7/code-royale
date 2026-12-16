@@ -89,6 +89,11 @@ def left(player_id: Any, reason: str) -> dict[str, Any]:
     return {'player_id': player_id, 'reason': reason, 'left_at': NOW}
 
 
+def closed(room_id: Any) -> dict[str, Any]:
+    """The data of a room.closed."""
+    return {'room_id': room_id, 'reason': 'empty', 'closed_at': NOW}
+
+
 # --- TESTS ---
 def test_keeps_an_event_and_what_it_tells(run: Run) -> None:
     async def body(database: Database) -> None:
@@ -212,6 +217,29 @@ def test_keeps_an_event_a_bug_broke_as_dead_at_once(run: Run) -> None:
         assert delivery.outcome == 'drop'
         assert dead.error == 'RuntimeError: a bug'
         assert await rows(database, Event) == []
+
+    run(body)
+
+
+def test_a_leaving_wins_over_the_room_closing_first(run: Run) -> None:
+    async def body(database: Database) -> None:
+        intake = Intake(database, HANDLERS)
+        room_id, ana, bob = uuid4(), uuid4(), uuid4()
+
+        await deliver(intake, 'room.created', room(room_id))
+        await deliver(intake, 'player.joined', join(ana, room_id))
+        await deliver(intake, 'player.joined', join(bob, room_id))
+        await deliver(intake, 'player.left', left(bob, 'grace_expired'))
+
+        # the closing lands before ana's leaving
+        await deliver(intake, 'room.closed', closed(room_id))
+        await deliver(intake, 'player.left', left(ana, 'leave'))
+        await deliver(intake, 'player.left', left(bob, 'leave'))
+
+        stays = {p.id: p for p in await rows(database, RoomPlayer)}
+
+        assert stays[ana].leave_reason == 'leave'
+        assert stays[bob].leave_reason == 'grace_expired'
 
     run(body)
 
