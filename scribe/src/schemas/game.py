@@ -30,3 +30,13 @@ class PlayerJoined(BaseModel):
     visitor_id: UUID | None
     joined_as: Literal['host', 'player', 'late']
     joined_at: datetime
+
+
+class PlayerLeft(BaseModel):
+    """
+    Someone left a room that stays: on purpose, or never came back.
+    """
+
+    player_id: UUID
+    reason: Literal['leave', 'grace_expired']
+    left_at: datetime

@@ -13,13 +13,19 @@ from src.models.base import Base
 from src.models.dead_event import DeadEvent
 from src.models.event import Event
 from src.models.room import Room
+from src.models.room_player import RoomPlayer
 from src.schemas.game import RoomCreated
+from src.services.intake import MAX_ATTEMPTS
+from src.services.intake import RETRY_DELAYS
 from src.services.intake import Intake
 from tests.integration.conftest import FakeDelivery
 from tests.integration.conftest import Run
 from tests.integration.conftest import envelope
 from typing import Any
 from uuid import uuid4
+
+import logging
+import pytest
 
 
 # --- GLOBALS ---
@@ -66,6 +72,23 @@ def room(room_id: Any) -> dict[str, Any]:
     return {'room_id': room_id, 'code': 'ABCDE', 'created_at': NOW}
 
 
+def join(player_id: Any, room_id: Any, **fields: Any) -> dict[str, Any]:
+    """The data of a player.joined."""
+    return {
+        'player_id': player_id,
+        'room_id': room_id,
+        'visitor_id': None,
+        'joined_as': 'player',
+        'joined_at': NOW,
+        **fields,
+    }
+
+
+def left(player_id: Any, reason: str) -> dict[str, Any]:
+    """The data of a player.left."""
+    return {'player_id': player_id, 'reason': reason, 'left_at': NOW}
+
+
 # --- TESTS ---
 def test_keeps_an_event_and_what_it_tells(run: Run) -> None:
     async def body(database: Database) -> None:
@@ -99,6 +122,34 @@ def test_keeps_a_repeated_event_once(run: Run) -> None:
     run(body)
 
 
+def test_retries_an_event_that_arrives_before_what_it_needs(
+    run: Run,
+) -> None:
+    async def body(database: Database) -> None:
+        intake = Intake(database, HANDLERS)
+        player_id = uuid4()
+        payload = envelope('player.left', left(player_id, 'leave'))
+
+        # the leaving lands before the joining
+        early = FakeDelivery(payload)
+        await intake.handle(early)
+
+        assert (early.outcome, early.delay) == ('retry', RETRY_DELAYS[0])
+        assert await rows(database, Event) == []
+
+        # once the stay is there, the next try ends it
+        await deliver(intake, 'player.joined', join(player_id, uuid4()))
+        later = FakeDelivery(payload, attempt=2)
+        await intake.handle(later)
+
+        [stay] = await rows(database, RoomPlayer)
+
+        assert later.outcome == 'ack'
+        assert stay.leave_reason == 'leave'
+
+    run(body)
+
+
 def test_keeps_invalid_events_as_dead_at_once(run: Run) -> None:
     async def body(database: Database) -> None:
         intake = Intake(database, HANDLERS)
@@ -118,6 +169,28 @@ def test_keeps_invalid_events_as_dead_at_once(run: Run) -> None:
             delivery.data.decode() for delivery in deliveries
         }
         assert all('InvalidEventError' in d.error for d in dead)
+
+    run(body)
+
+
+def test_gives_up_after_the_last_try(run: Run) -> None:
+    async def body(database: Database) -> None:
+        intake = Intake(database, HANDLERS)
+
+        # its stay never arrives
+        delivery = await deliver(
+            intake,
+            'player.left',
+            left(uuid4(), 'leave'),
+            attempt=MAX_ATTEMPTS,
+        )
+
+        [dead] = await rows(database, DeadEvent)
+
+        assert delivery.outcome == 'drop'
+        assert (dead.attempts, dead.error.split(':')[0]) == (
+            MAX_ATTEMPTS, 'NotRecordedYetError'
+        )
 
     run(body)
 
@@ -154,3 +227,22 @@ def test_keeps_a_payload_postgres_cannot_hold_as_dead(run: Run) -> None:
         assert dead.payload == 'not json \ufffd'
 
     run(body)
+
+
+def test_logs_which_event_failed(
+    run: Run, caplog: pytest.LogCaptureFixture
+) -> None:
+    async def body(database: Database) -> None:
+        payload = envelope('player.left', left(uuid4(), 'leave'))
+        await Intake(database, HANDLERS).handle(FakeDelivery(payload))
+
+    with caplog.at_level(logging.INFO):
+        run(body)
+
+    [record] = [r for r in caplog.records if r.getMessage() == 'event']
+    fields = vars(record)
+
+    assert (fields['event_name'], fields['outcome']) == (
+        'player.left', 'retry'
+    )
+    assert fields['event_id']
