@@ -1,0 +1,183 @@
+{
+  "$defs": {
+    "Result": {
+      "description": "How one player did in a round.",
+      "properties": {
+        "player_id": {
+          "format": "uuid",
+          "title": "Player Id",
+          "type": "string"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Language"
+        },
+        "submitted_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Submitted At"
+        },
+        "auto_submitted": {
+          "title": "Auto Submitted",
+          "type": "boolean"
+        },
+        "passed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Passed"
+        },
+        "total": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Total"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Position"
+        },
+        "code_length": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Code Length"
+        }
+      },
+      "required": [
+        "player_id",
+        "language",
+        "submitted_at",
+        "auto_submitted",
+        "passed",
+        "total",
+        "position",
+        "code_length"
+      ],
+      "title": "Result",
+      "type": "object"
+    }
+  },
+  "description": "A round ended, with how everyone did; everything about the round goes\nalong, so it is kept even if the event of its start never was.",
+  "properties": {
+    "round_id": {
+      "format": "uuid",
+      "title": "Round Id",
+      "type": "string"
+    },
+    "room_id": {
+      "format": "uuid",
+      "title": "Room Id",
+      "type": "string"
+    },
+    "number": {
+      "title": "Number",
+      "type": "integer"
+    },
+    "challenge_id": {
+      "title": "Challenge Id",
+      "type": "string"
+    },
+    "difficulty": {
+      "enum": [
+        "easy",
+        "medium",
+        "hard"
+      ],
+      "title": "Difficulty",
+      "type": "string"
+    },
+    "difficulties": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Difficulties",
+      "type": "array"
+    },
+    "time_limit_seconds": {
+      "title": "Time Limit Seconds",
+      "type": "integer"
+    },
+    "players": {
+      "title": "Players",
+      "type": "integer"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "ended_at": {
+      "format": "date-time",
+      "title": "Ended At",
+      "type": "string"
+    },
+    "end_reason": {
+      "enum": [
+        "time_up",
+        "everyone_judged"
+      ],
+      "title": "End Reason",
+      "type": "string"
+    },
+    "results": {
+      "items": {
+        "$ref": "#/$defs/Result"
+      },
+      "title": "Results",
+      "type": "array"
+    }
+  },
+  "required": [
+    "round_id",
+    "room_id",
+    "number",
+    "challenge_id",
+    "difficulty",
+    "difficulties",
+    "time_limit_seconds",
+    "players",
+    "started_at",
+    "ended_at",
+    "end_reason",
+    "results"
+  ],
+  "title": "RoundFinished",
+  "type": "object"
+}

@@ -1,0 +1,30 @@
+{
+  "description": "Someone left a room that stays: on purpose, or never came back.",
+  "properties": {
+    "player_id": {
+      "format": "uuid",
+      "title": "Player Id",
+      "type": "string"
+    },
+    "reason": {
+      "enum": [
+        "leave",
+        "grace_expired"
+      ],
+      "title": "Reason",
+      "type": "string"
+    },
+    "left_at": {
+      "format": "date-time",
+      "title": "Left At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "player_id",
+    "reason",
+    "left_at"
+  ],
+  "title": "PlayerLeft",
+  "type": "object"
+}

@@ -1,0 +1,50 @@
+{
+  "description": "Someone joined a room: as its host, in the lobby, or mid round.",
+  "properties": {
+    "player_id": {
+      "format": "uuid",
+      "title": "Player Id",
+      "type": "string"
+    },
+    "room_id": {
+      "format": "uuid",
+      "title": "Room Id",
+      "type": "string"
+    },
+    "visitor_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Visitor Id"
+    },
+    "joined_as": {
+      "enum": [
+        "host",
+        "player",
+        "late"
+      ],
+      "title": "Joined As",
+      "type": "string"
+    },
+    "joined_at": {
+      "format": "date-time",
+      "title": "Joined At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "player_id",
+    "room_id",
+    "visitor_id",
+    "joined_as",
+    "joined_at"
+  ],
+  "title": "PlayerJoined",
+  "type": "object"
+}

@@ -1,0 +1,26 @@
+{
+  "description": "A room was created.",
+  "properties": {
+    "room_id": {
+      "format": "uuid",
+      "title": "Room Id",
+      "type": "string"
+    },
+    "code": {
+      "title": "Code",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "room_id",
+    "code",
+    "created_at"
+  ],
+  "title": "RoomCreated",
+  "type": "object"
+}

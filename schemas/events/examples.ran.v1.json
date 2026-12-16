@@ -1,0 +1,32 @@
+{
+  "description": "A player ran their code against the round's examples.",
+  "properties": {
+    "round_id": {
+      "format": "uuid",
+      "title": "Round Id",
+      "type": "string"
+    },
+    "player_id": {
+      "format": "uuid",
+      "title": "Player Id",
+      "type": "string"
+    },
+    "language": {
+      "title": "Language",
+      "type": "string"
+    },
+    "ran_at": {
+      "format": "date-time",
+      "title": "Ran At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "round_id",
+    "player_id",
+    "language",
+    "ran_at"
+  ],
+  "title": "ExamplesRan",
+  "type": "object"
+}
