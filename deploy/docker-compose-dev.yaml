@@ -13,6 +13,12 @@ services:
   lsp:
     profiles: ["disabled"]
 
+  scribe-migrate:
+    profiles: ["disabled"]
+
+  scribe:
+    profiles: ["disabled"]
+
   # reachable from the host, for the backend running outside docker
   piston:
     ports:

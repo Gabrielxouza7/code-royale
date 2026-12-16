@@ -32,6 +32,16 @@ x-backend-env: &backend-env
   # rooms, rounds, timers and broadcasts, shared by every instance
   REDIS_URL: redis://redis:6379
 
+# --- scribe environment ---
+x-scribe-env: &scribe-env
+
+  # general
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+  # takes the events the services publish and keeps them in its database
+  NATS_URL: nats://nats:4222
+  DATABASE_URL: postgresql+asyncpg://scribe:${SCRIBE_DB_PASSWORD:-goodpassword}@postgres:5432/scribe
+
 # --- lsp environment ---
 x-lsp-env: &lsp-env
 
@@ -130,6 +140,42 @@ services:
       - edge
       - internal
       - state
+
+  scribe-migrate:
+    build:
+      context: ../scribe
+      dockerfile: Dockerfile
+    image: code-royale-scribe:local
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    environment: *scribe-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - database
+
+  scribe:
+    build:
+      context: ../scribe
+      dockerfile: Dockerfile
+    image: code-royale-scribe:local
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/system/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    environment: *scribe-env
+    depends_on:
+      nats-init:
+        condition: service_completed_successfully
+      scribe-migrate:
+        condition: service_completed_successfully
+    networks:
+      - events
+      - database
 
   lsp:
     build:
