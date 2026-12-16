@@ -96,6 +96,14 @@ x-piston-env: &piston-env
     {"go": {"max_process_count": 128},
     "java": {"run_timeout": 10000, "run_cpu_time": 10000}}
 
+# --- logging ---
+# every container's log, rotated: never fills the disk
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
 # --- code-royale Docker Compose ---
 name: code-royale
 
@@ -117,6 +125,7 @@ services:
       retries: 5
       start_period: 5s
     restart: unless-stopped
+    logging: *logging
     ports:
       - "8080:8080"
     networks:
@@ -135,6 +144,7 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+    logging: *logging
     environment: *backend-env
     volumes:
       - ../backend/challenges:/app/challenges-live:ro
@@ -158,6 +168,7 @@ services:
     image: code-royale-scribe:local
     command: ["alembic", "upgrade", "head"]
     restart: "no"
+    logging: *logging
     environment: *scribe-env
     depends_on:
       postgres:
@@ -177,6 +188,7 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+    logging: *logging
     environment: *scribe-env
     depends_on:
       nats-init:
@@ -199,6 +211,7 @@ services:
       retries: 5
       start_period: 5s
     restart: unless-stopped
+    logging: *logging
     environment: *lsp-env
     read_only: true
     init: true
@@ -237,6 +250,7 @@ services:
       retries: 5
       start_period: 5s
     restart: unless-stopped
+    logging: *logging
     volumes:
       - ./configs/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
       - ./data/redis:/data
@@ -254,6 +268,7 @@ services:
       retries: 5
       start_period: 5s
     restart: unless-stopped
+    logging: *logging
     volumes:
       - ./configs/nats/nats.conf:/etc/nats/nats.conf:ro
       - ./data/nats:/data
@@ -264,6 +279,7 @@ services:
     image: natsio/nats-box:0.20.2-nonroot
     entrypoint: ["sh", "/init-streams.sh"]
     restart: "no"
+    logging: *logging
     volumes:
       - ./configs/nats/init-streams.sh:/init-streams.sh:ro
       - ./configs/nats/streams:/streams:ro
@@ -283,6 +299,7 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       SCRIBE_DB_PASSWORD: ${SCRIBE_DB_PASSWORD:-goodpassword}
@@ -305,6 +322,7 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+    logging: *logging
     environment: *piston-env
     volumes:
       - ./data/piston/packages:/piston/packages
@@ -317,6 +335,7 @@ services:
     image: curlimages/curl:8.16.0
     entrypoint: ["sh", "/install-packages.sh"]
     restart: "no"
+    logging: *logging
     volumes:
       - ./configs/piston/install-packages.sh:/install-packages.sh:ro
       - ./configs/piston/packages.txt:/packages.txt:ro

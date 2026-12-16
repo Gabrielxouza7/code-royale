@@ -52,6 +52,8 @@ curl -s localhost:3001/lsp/health
 docker compose exec scribe curl -s localhost:8000/system/health
 ```
 
+Every container's log rotates at 10 MB, keeping the last five files.
+
 ## Development
 
 The dev overlay runs only Piston, on `127.0.0.1:2000`, Redis, on
