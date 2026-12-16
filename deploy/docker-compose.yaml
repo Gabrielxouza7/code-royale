@@ -11,7 +11,7 @@ x-backend-env: &backend-env
 
   # rooms
   EMPTY_ROOM_TTL_SECONDS: ${EMPTY_ROOM_TTL_SECONDS:-60}
-  RECONNECT_GRACE_SECONDS: ${RECONNECT_GRACE_SECONDS:-10}
+  RECONNECT_GRACE_SECONDS: ${RECONNECT_GRACE_SECONDS:-60}
   MAX_PLAYERS_PER_ROOM: ${MAX_PLAYERS_PER_ROOM:-20}
   MAX_ROOMS: ${MAX_ROOMS:-1000}
 
@@ -75,8 +75,8 @@ x-piston-env: &piston-env
   PISTON_DISABLE_NETWORKING: "true"
 
   # limits per run, in ms and bytes
-  PISTON_RUN_TIMEOUT: ${PISTON_RUN_TIMEOUT:-3000}
-  PISTON_RUN_CPU_TIME: ${PISTON_RUN_CPU_TIME:-3000}
+  PISTON_RUN_TIMEOUT: ${PISTON_RUN_TIMEOUT:-5000}
+  PISTON_RUN_CPU_TIME: ${PISTON_RUN_CPU_TIME:-5000}
   PISTON_COMPILE_TIMEOUT: ${PISTON_COMPILE_TIMEOUT:-20000}
   PISTON_COMPILE_CPU_TIME: ${PISTON_COMPILE_CPU_TIME:-20000}
 
@@ -90,8 +90,19 @@ x-piston-env: &piston-env
   # runs at once; the rest wait in piston's queue
   PISTON_MAX_CONCURRENT_JOBS: ${PISTON_MAX_CONCURRENT_JOBS:-8}
 
-  # NOTE: go needs more than 64 processes; the rest stays capped
-  PISTON_LIMIT_OVERRIDES: '{"go":{"max_process_count":128}}'
+  # NOTE: go needs more than 64 processes; java compiles inside the run,
+  # which takes seconds of its time before the program even starts
+  PISTON_LIMIT_OVERRIDES: >-
+    {"go": {"max_process_count": 128},
+    "java": {"run_timeout": 10000, "run_cpu_time": 10000}}
+
+# --- logging ---
+# every container's log, rotated: never fills the disk
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
 
 # --- code-royale Docker Compose ---
 name: code-royale
@@ -108,12 +119,13 @@ services:
         VITE_LSP_URL: ${PUBLIC_LSP_URL:-ws://localhost:3001}
     image: code-royale-frontend:local
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
       interval: 30s
       timeout: 5s
       retries: 5
       start_period: 5s
     restart: unless-stopped
+    logging: *logging
     ports:
       - "8080:8080"
     networks:
@@ -132,6 +144,7 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+    logging: *logging
     environment: *backend-env
     volumes:
       - ../backend/challenges:/app/challenges-live:ro
@@ -155,6 +168,7 @@ services:
     image: code-royale-scribe:local
     command: ["alembic", "upgrade", "head"]
     restart: "no"
+    logging: *logging
     environment: *scribe-env
     depends_on:
       postgres:
@@ -174,6 +188,7 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+    logging: *logging
     environment: *scribe-env
     depends_on:
       nats-init:
@@ -196,6 +211,7 @@ services:
       retries: 5
       start_period: 5s
     restart: unless-stopped
+    logging: *logging
     environment: *lsp-env
     read_only: true
     init: true
@@ -234,6 +250,7 @@ services:
       retries: 5
       start_period: 5s
     restart: unless-stopped
+    logging: *logging
     volumes:
       - ./configs/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
       - ./data/redis:/data
@@ -251,6 +268,7 @@ services:
       retries: 5
       start_period: 5s
     restart: unless-stopped
+    logging: *logging
     volumes:
       - ./configs/nats/nats.conf:/etc/nats/nats.conf:ro
       - ./data/nats:/data
@@ -261,6 +279,7 @@ services:
     image: natsio/nats-box:0.20.2-nonroot
     entrypoint: ["sh", "/init-streams.sh"]
     restart: "no"
+    logging: *logging
     volumes:
       - ./configs/nats/init-streams.sh:/init-streams.sh:ro
       - ./configs/nats/streams:/streams:ro
@@ -280,6 +299,7 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       SCRIBE_DB_PASSWORD: ${SCRIBE_DB_PASSWORD:-goodpassword}
@@ -302,6 +322,7 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+    logging: *logging
     environment: *piston-env
     volumes:
       - ./data/piston/packages:/piston/packages
@@ -314,6 +335,7 @@ services:
     image: curlimages/curl:8.16.0
     entrypoint: ["sh", "/install-packages.sh"]
     restart: "no"
+    logging: *logging
     volumes:
       - ./configs/piston/install-packages.sh:/install-packages.sh:ro
       - ./configs/piston/packages.txt:/packages.txt:ro

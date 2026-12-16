@@ -59,7 +59,7 @@ Read from the env or `.env`. Only `REDIS_URL` is required.
 | `MAX_CODE_LENGTH` | `64000` | characters per program |
 | `MAX_CONCURRENT_RUNS` | `16` | example runs at once, across all rooms and instances |
 | `EMPTY_ROOM_TTL_SECONDS` | `60` | how long an empty room lives |
-| `RECONNECT_GRACE_SECONDS` | `10` | how long a dropped player keeps their seat |
+| `RECONNECT_GRACE_SECONDS` | `60` | how long a dropped player keeps their seat |
 | `LOG_LEVEL` | `debug` | lowest level logged; `info` hides draft saves |
 
 ## Logs
@@ -182,6 +182,12 @@ file stops the server, and the error names it.
 Players see the examples. The tests stay on the server and decide the
 score. Outputs are compared after trimming trailing spaces and newlines.
 Keep each test's input under about 30 KB: Piston refuses bigger requests.
+
+Size the tests for a straightforward solution, not only the best one:
+one that skips the key optimization, such as trial division up to √N
+instead of a sieve, must pass in Python in well under the 5 second run
+limit. Only a brute force, such as trying every subset, may run out of
+time.
 
 ## Code
 

@@ -38,7 +38,7 @@ const envSchema = z.object({
 
   // rooms
   EMPTY_ROOM_TTL_SECONDS: z.coerce.number().int().positive().default(60),
-  RECONNECT_GRACE_SECONDS: z.coerce.number().int().positive().default(10),
+  RECONNECT_GRACE_SECONDS: z.coerce.number().int().positive().default(60),
   MAX_PLAYERS_PER_ROOM: z.coerce.number().int().positive().default(20),
   MAX_ROOMS: z.coerce.number().int().positive().default(1000),
 
