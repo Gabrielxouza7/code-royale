@@ -22,3 +22,9 @@ services:
   redis:
     ports:
       - "127.0.0.1:6379:6379"
+
+  # reachable from the host, for the services and their tests outside docker
+  nats:
+    ports:
+      - "127.0.0.1:4222:4222"
+      - "127.0.0.1:8222:8222"

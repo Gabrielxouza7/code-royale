@@ -187,6 +187,22 @@ services:
     networks:
       - state
 
+  nats:
+    image: nats:2-alpine
+    command: ["-c", "/etc/nats/nats.conf"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8222/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+    volumes:
+      - ./configs/nats/nats.conf:/etc/nats/nats.conf:ro
+      - ./data/nats:/data
+    networks:
+      - events
+
   # --- code execution ---
   piston:
     image: ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
@@ -226,6 +242,7 @@ networks:
     driver: bridge
   internal:
     driver: bridge
-  # only the backend and the lsp service reach redis
   state:
+    driver: bridge
+  events:
     driver: bridge
