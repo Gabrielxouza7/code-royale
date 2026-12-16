@@ -8,12 +8,16 @@ Every instance shares the same Redis, so you can run as many as you
 need behind a load balancer. No sticky sessions: the frontend only
 uses websockets.
 
-Stack: Node 24, TypeScript, Fastify, Socket.IO, Redis, Zod, Vitest.
+What happens in the game is published as events to NATS, for the
+[scribe](../scribe/) to keep. The game never waits on them, see
+[Events](#events).
+
+Stack: Node 24, TypeScript, Fastify, Socket.IO, Redis, NATS, Zod, Vitest.
 
 ## Running it
 
 ```bash
-# Piston on 127.0.0.1:2000 and Redis on 127.0.0.1:6379, see ../deploy/README.md
+# Piston, Redis and NATS on 127.0.0.1, see ../deploy/README.md
 cd ../deploy && docker compose -f docker-compose.yaml -f docker-compose-dev.yaml up -d
 
 cd ../backend
@@ -30,8 +34,9 @@ npm run dev          # http://localhost:3000/api/health
 | `npm run typecheck` | typecheck the app and the tests |
 | `npm test` | unit and integration tests |
 
-The tests need Redis, on `REDIS_URL` or `redis://localhost:6379`. Each
-test uses keys of its own and deletes them after.
+The tests need Redis and NATS, on `REDIS_URL` and `NATS_URL` or the dev
+compose's. Each test uses keys and a stream of its own and deletes them
+after.
 `PISTON_URL=http://localhost:2000 npm test` also runs every language
 against a real Piston.
 
@@ -43,6 +48,7 @@ Read from the env or `.env`. Only `REDIS_URL` is required.
 |---|---|---|
 | `REDIS_URL` | required | rooms, rounds and timers, e.g. `redis://localhost:6379` |
 | `REDIS_KEY_PREFIX` | `code-royale:` | put before every key and channel |
+| `NATS_URL` | unset | where events are published, e.g. `nats://localhost:4222`; unset turns them off |
 | `PORT` / `HOST` | `3000` / `0.0.0.0` | where it listens |
 | `CORS_ORIGIN` | `http://localhost:5173` | frontend origins, comma separated |
 | `PISTON_URL` | `http://localhost:2000` | the code runner |
@@ -80,6 +86,7 @@ room by `room_code` and a player by `player_id`.
 | `ticket_issued` | a player gets an lsp ticket | `ticket_id`, also in the lsp logs |
 | `timer_failed` / `round_finish_failed` | background work failed | `kind`, `error` |
 | `redis_down` / `redis_up` | a connection to Redis is lost / back | `client`, `error` |
+| `event_publish_failed` | an event could not be published; it is lost, the game goes on | `event_name`, `error` |
 
 Work that takes time carries `duration_ms` and `outcome` (`ok` or
 `error`); failures add `error` (a slug) and `details`, or `err` with the
@@ -114,6 +121,47 @@ their instance died, are judged again from the stored code.
 Keys expire 24 hours after their last change, in case nothing deletes
 them. Removing a challenge file breaks the rooms playing it.
 
+## Events
+
+Services only tell what happened; what to keep, and how, is the
+[scribe](../scribe/)'s business. Each event is one call:
+
+```ts
+this.events.publish('round.finished', roundFinished(room, round, reason));
+```
+
+`publish` never waits and never throws. The `EventPublisher` interface
+in `src/shared/events/` hides the broker: `NatsEventPublisher` sends to
+NATS JetStream, and with `NATS_URL` unset `NoEventPublisher` drops
+everything. Another broker only needs another class.
+
+Each event goes to `royale.events.<name>` wrapped in an envelope:
+
+```json
+{ "id": "uuid", "name": "round.finished", "version": 1,
+  "source": "backend", "occurred_at": "2026-11-08T12:00:00.000Z",
+  "data": { "round_id": "...", "results": [] } }
+```
+
+The id also goes as `Nats-Msg-Id`, so a repeated publish is dropped. A
+publish that fails, or takes over 2 seconds, is logged as
+`event_publish_failed` and lost.
+
+| Event | When |
+|---|---|
+| `room.created` | a room is created |
+| `player.joined` | someone creates or joins a room |
+| `player.left` | someone leaves, or their grace runs out |
+| `room.closed` | the last player leaves, or nobody comes back |
+| `round.started` | the host starts a round |
+| `examples.ran` | the executor answers a player's run of the examples |
+| `round.finished` | a round ends, with everyone's results |
+
+The data of each is built in the module's `*.events.ts`, and its JSON
+Schema is in [schemas/events](../schemas/events/). No names, code or
+IPs: players are told apart across rooms by `visitor_id`, a random id
+the browser keeps.
+
 ## Challenges
 
 One json file per challenge in `challenges/`, loaded on boot. A broken
@@ -141,6 +189,7 @@ Keep each test's input under about 30 KB: Piston refuses bigger requests.
 src/
 ├── server.ts, app.ts, socket.ts, config.ts
 ├── shared/              # errors, logging, ids, validation, scheduler
+│   ├── events/          # the event publishers
 │   └── redis/           # connections, locks, slots
 └── modules/
     ├── room/            # create, join, presence, host hand-over, store
