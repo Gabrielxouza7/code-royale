@@ -91,7 +91,7 @@ async def player_left(session: AsyncSession, data: PlayerLeft) -> None:
 
 async def room_closed(session: AsyncSession, data: RoomClosed) -> None:
     """
-    Closes a room, and every stay still open in it.
+    Closes a room, and every stay and round still open in it.
 
     :param session: The event's session.
     :param data: The event's data.
@@ -108,6 +108,13 @@ async def room_closed(session: AsyncSession, data: RoomClosed) -> None:
         session,
         {'left_at': data.closed_at, 'leave_reason': ROOM_CLOSED},
         RoomPlayer.room_id == data.room_id,
+    )
+
+    # gone mid round: the round never finishes otherwise
+    await rounds.fill_where(
+        session,
+        {'ended_at': data.closed_at, 'end_reason': ROOM_CLOSED},
+        Round.room_id == data.room_id,
     )
 
 

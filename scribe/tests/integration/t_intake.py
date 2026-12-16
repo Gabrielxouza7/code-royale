@@ -14,6 +14,7 @@ from src.models.dead_event import DeadEvent
 from src.models.event import Event
 from src.models.room import Room
 from src.models.room_player import RoomPlayer
+from src.models.round import Round
 from src.schemas.game import RoomCreated
 from src.services.intake import MAX_ATTEMPTS
 from src.services.intake import RETRY_DELAYS
@@ -84,6 +85,21 @@ def join(player_id: Any, room_id: Any, **fields: Any) -> dict[str, Any]:
     }
 
 
+def started(round_id: Any, room_id: Any) -> dict[str, Any]:
+    """The data of a round.started."""
+    return {
+        'round_id': round_id,
+        'room_id': room_id,
+        'number': 1,
+        'challenge_id': 'sum',
+        'difficulty': 'easy',
+        'difficulties': ['easy', 'medium'],
+        'time_limit_seconds': 300,
+        'players': 2,
+        'started_at': NOW,
+    }
+
+
 def left(player_id: Any, reason: str) -> dict[str, Any]:
     """The data of a player.left."""
     return {'player_id': player_id, 'reason': reason, 'left_at': NOW}
@@ -92,6 +108,25 @@ def left(player_id: Any, reason: str) -> dict[str, Any]:
 def closed(room_id: Any) -> dict[str, Any]:
     """The data of a room.closed."""
     return {'room_id': room_id, 'reason': 'empty', 'closed_at': NOW}
+
+
+def finished(round_id: Any, room_id: Any, *players: Any) -> dict[str, Any]:
+    """The data of a round.finished, nobody having submitted."""
+    return {
+        **started(round_id, room_id),
+        'ended_at': NOW,
+        'end_reason': 'time_up',
+        'results': [{
+            'player_id': player_id,
+            'language': None,
+            'submitted_at': None,
+            'auto_submitted': False,
+            'passed': None,
+            'total': None,
+            'position': None,
+            'code_length': None,
+        } for player_id in players],
+    }
 
 
 # --- TESTS ---
@@ -240,6 +275,30 @@ def test_a_leaving_wins_over_the_room_closing_first(run: Run) -> None:
 
         assert stays[ana].leave_reason == 'leave'
         assert stays[bob].leave_reason == 'grace_expired'
+
+    run(body)
+
+
+def test_closing_a_room_ends_the_round_left_open(run: Run) -> None:
+    async def body(database: Database) -> None:
+        intake = Intake(database, HANDLERS)
+        room_id, open_round, done = uuid4(), uuid4(), uuid4()
+
+        await deliver(intake, 'room.created', room(room_id))
+        await deliver(intake, 'round.finished', finished(done, room_id))
+        await deliver(intake, 'round.started', started(open_round, room_id))
+        await deliver(intake, 'room.closed', closed(room_id))
+
+        ends = {r.id: r.end_reason for r in await rows(database, Round)}
+
+        assert ends == {done: 'time_up', open_round: 'room_closed'}
+
+        # its own end, landing late, still wins
+        await deliver(intake, 'round.finished', finished(open_round, room_id))
+
+        ends = {r.id: r.end_reason for r in await rows(database, Round)}
+
+        assert ends[open_round] == 'time_up'
 
     run(body)
 
