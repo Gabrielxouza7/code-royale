@@ -131,6 +131,11 @@ To add one, add it to `packages.txt` and run `docker compose up -d`.
 `ENABLED_LANGUAGES` in `.env` narrows what players can pick. C# and
 Kotlin are left out because they took 5 to 9 seconds per run.
 
+Each run of a player's program gets 5 seconds, and Java 10: its package
+compiles inside the run, which takes seconds before the program starts.
+`PISTON_RUN_TIMEOUT` and `PISTON_RUN_CPU_TIME` in `.env` set the first,
+`PISTON_LIMIT_OVERRIDES` in `docker-compose.yaml` the second.
+
 ## Challenges
 
 The backend reads `../backend/challenges` from the host, so after editing a

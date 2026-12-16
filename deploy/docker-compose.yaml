@@ -75,8 +75,8 @@ x-piston-env: &piston-env
   PISTON_DISABLE_NETWORKING: "true"
 
   # limits per run, in ms and bytes
-  PISTON_RUN_TIMEOUT: ${PISTON_RUN_TIMEOUT:-3000}
-  PISTON_RUN_CPU_TIME: ${PISTON_RUN_CPU_TIME:-3000}
+  PISTON_RUN_TIMEOUT: ${PISTON_RUN_TIMEOUT:-5000}
+  PISTON_RUN_CPU_TIME: ${PISTON_RUN_CPU_TIME:-5000}
   PISTON_COMPILE_TIMEOUT: ${PISTON_COMPILE_TIMEOUT:-20000}
   PISTON_COMPILE_CPU_TIME: ${PISTON_COMPILE_CPU_TIME:-20000}
 
@@ -90,8 +90,11 @@ x-piston-env: &piston-env
   # runs at once; the rest wait in piston's queue
   PISTON_MAX_CONCURRENT_JOBS: ${PISTON_MAX_CONCURRENT_JOBS:-8}
 
-  # NOTE: go needs more than 64 processes; the rest stays capped
-  PISTON_LIMIT_OVERRIDES: '{"go":{"max_process_count":128}}'
+  # NOTE: go needs more than 64 processes; java compiles inside the run,
+  # which takes seconds of its time before the program even starts
+  PISTON_LIMIT_OVERRIDES: >-
+    {"go": {"max_process_count": 128},
+    "java": {"run_timeout": 10000, "run_cpu_time": 10000}}
 
 # --- code-royale Docker Compose ---
 name: code-royale
