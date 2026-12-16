@@ -2,8 +2,8 @@
   "id": "is-prime",
   "title": "Is it prime?",
   "description": "Read N and print YES if it is a prime number, or NO otherwise.\n\nConstraints: 0 ≤ N ≤ 10^9",
-  "difficulty": "easy",
-  "timeLimitSeconds": 300,
+  "difficulty": "medium",
+  "timeLimitSeconds": 600,
   "examples": [
     { "input": "7", "output": "YES" },
     { "input": "9", "output": "NO" }
