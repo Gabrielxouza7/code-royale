@@ -216,6 +216,26 @@ services:
     networks:
       - events
 
+  postgres:
+    image: postgres:18-alpine
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      SCRIBE_DB_PASSWORD: ${SCRIBE_DB_PASSWORD:-goodpassword}
+    volumes:
+      - ./configs/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./configs/postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./data/postgres:/var/lib/postgresql
+    networks:
+      - database
+
   # --- code execution ---
   piston:
     image: ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
@@ -258,4 +278,6 @@ networks:
   state:
     driver: bridge
   events:
+    driver: bridge
+  database:
     driver: bridge
