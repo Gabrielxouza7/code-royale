@@ -12,9 +12,11 @@ from src.handlers.handler import Handler
 from src.models.base import Base
 from src.models.dead_event import DeadEvent
 from src.models.event import Event
+from src.models.example_run import ExampleRun
 from src.models.room import Room
 from src.models.room_player import RoomPlayer
 from src.models.round import Round
+from src.models.round_result import RoundResult
 from src.schemas.game import RoomCreated
 from src.services.intake import MAX_ATTEMPTS
 from src.services.intake import RETRY_DELAYS
@@ -190,6 +192,84 @@ def test_retries_an_event_that_arrives_before_what_it_needs(
     run(body)
 
 
+def test_writes_a_whole_game(run: Run) -> None:
+    async def body(database: Database) -> None:
+        intake = Intake(database, HANDLERS)
+        room_id, round_id = uuid4(), uuid4()
+        ana, bob, caio = uuid4(), uuid4(), uuid4()
+        visitor = uuid4()
+
+        await deliver(intake, 'room.created', room(room_id))
+        await deliver(intake, 'player.joined', join(
+            ana, room_id, joined_as='host', visitor_id=visitor
+        ))
+        await deliver(intake, 'player.joined', join(bob, room_id))
+        await deliver(intake, 'player.joined', join(caio, room_id))
+        await deliver(intake, 'round.started', started(round_id, room_id))
+
+        for _ in range(2):
+            await deliver(intake, 'examples.ran', {
+                'round_id': round_id,
+                'player_id': ana,
+                'language': 'python',
+                'ran_at': NOW,
+            })
+
+        await deliver(intake, 'round.finished', {
+            **started(round_id, room_id),
+            'ended_at': NOW,
+            'end_reason': 'everyone_judged',
+            'results': [{
+                'player_id': ana,
+                'language': 'python',
+                'submitted_at': NOW,
+                'auto_submitted': False,
+                'passed': 4,
+                'total': 4,
+                'position': 1,
+                'code_length': 37,
+            }, {
+                'player_id': bob,
+                'language': None,
+                'submitted_at': None,
+                'auto_submitted': False,
+                'passed': None,
+                'total': None,
+                'position': None,
+                'code_length': None,
+            }],
+        })
+        await deliver(intake, 'player.left', {
+            'player_id': bob,
+            'reason': 'leave',
+            'left_at': NOW,
+        })
+        await deliver(intake, 'room.closed', {
+            'room_id': room_id,
+            'reason': 'empty',
+            'closed_at': NOW,
+        })
+
+        [stored] = await rows(database, Round)
+        results = {r.player_id: r for r in await rows(database, RoundResult)}
+        stays = {p.id: p for p in await rows(database, RoomPlayer)}
+        [closed] = await rows(database, Room)
+
+        assert (stored.end_reason, stored.difficulties) == (
+            'everyone_judged', ['easy', 'medium']
+        )
+        assert (results[ana].position, results[ana].passed) == (1, 4)
+        assert results[bob].submitted_at is None
+        assert len(await rows(database, ExampleRun)) == 2
+        assert stays[ana].visitor_id == visitor
+        assert stays[bob].leave_reason == 'leave'
+        assert stays[caio].leave_reason == 'room_closed'
+        assert closed.close_reason == 'empty'
+        assert len(await rows(database, Event)) == 10
+
+    run(body)
+
+
 def test_keeps_invalid_events_as_dead_at_once(run: Run) -> None:
     async def body(database: Database) -> None:
         intake = Intake(database, HANDLERS)
@@ -252,6 +332,35 @@ def test_keeps_an_event_a_bug_broke_as_dead_at_once(run: Run) -> None:
         assert delivery.outcome == 'drop'
         assert dead.error == 'RuntimeError: a bug'
         assert await rows(database, Event) == []
+
+    run(body)
+
+
+def test_keeps_a_room_whose_earlier_events_were_lost(run: Run) -> None:
+    async def body(database: Database) -> None:
+        intake = Intake(database, HANDLERS)
+        room_id, round_id, ana = uuid4(), uuid4(), uuid4()
+
+        # neither the room, the joining nor the start ever arrived
+        outcomes = [
+            (await deliver(intake, name, data)).outcome
+            for name, data in [
+                ('examples.ran', {
+                    'round_id': round_id,
+                    'player_id': ana,
+                    'language': 'python',
+                    'ran_at': NOW,
+                }),
+                ('round.finished', finished(round_id, room_id, ana)),
+            ]
+        ]
+
+        assert outcomes == ['ack', 'ack']
+        assert [r.id for r in await rows(database, Round)] == [round_id]
+        assert [r.player_id for r in await rows(database, RoundResult)] == [
+            ana
+        ]
+        assert len(await rows(database, ExampleRun)) == 1
 
     run(body)
 
