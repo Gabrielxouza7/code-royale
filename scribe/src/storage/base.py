@@ -4,6 +4,7 @@ Base storage.
 
 # --- IMPORTS ---
 from collections.abc import Mapping
+from collections.abc import Sequence
 from sqlalchemy import ColumnElement
 from sqlalchemy import CursorResult
 from sqlalchemy import func
@@ -55,6 +56,30 @@ class Storage[Model: Base]:
         )
 
         return (await session.execute(statement)).first() is not None
+
+
+    async def add_many(
+        self, session: AsyncSession, rows: Sequence[Mapping[str, Any]]
+    ) -> None:
+        """
+        Adds several rows, skipping those already there.
+
+        :param session: The active database session.
+        :param rows: The rows, as column names and values.
+
+        :return: None.
+        """
+        # nothing to add
+        if not rows:
+            return
+
+        statement = (
+            insert(self.model)
+            .values([dict(row) for row in rows])
+            .on_conflict_do_nothing()
+        )
+
+        await session.execute(statement)
 
 
     async def fill(
