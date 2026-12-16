@@ -111,7 +111,7 @@ services:
         VITE_LSP_URL: ${PUBLIC_LSP_URL:-ws://localhost:3001}
     image: code-royale-frontend:local
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
       interval: 30s
       timeout: 5s
       retries: 5
