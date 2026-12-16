@@ -66,3 +66,29 @@ class RoundStarted(BaseModel):
     time_limit_seconds: int
     players: int
     started_at: datetime
+
+
+class Result(BaseModel):
+    """
+    How one player did in a round.
+    """
+
+    player_id: UUID
+    language: str | None
+    submitted_at: datetime | None
+    auto_submitted: bool
+    passed: int | None
+    total: int | None
+    position: int | None
+    code_length: int | None
+
+
+class RoundFinished(RoundStarted):
+    """
+    A round ended, with how everyone did; everything about the round goes
+    along, so it is kept even if the event of its start never was.
+    """
+
+    ended_at: datetime
+    end_reason: Literal['time_up', 'everyone_judged']
+    results: list[Result]

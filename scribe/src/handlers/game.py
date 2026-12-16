@@ -7,10 +7,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.models.room import Room
 from src.models.room_player import RoomPlayer
 from src.models.round import Round
+from src.models.round_result import RoundResult
 from src.schemas.game import PlayerJoined
 from src.schemas.game import PlayerLeft
 from src.schemas.game import RoomClosed
 from src.schemas.game import RoomCreated
+from src.schemas.game import RoundFinished
 from src.schemas.game import RoundStarted
 from src.storage.base import Storage
 
@@ -22,6 +24,7 @@ ROOM_CLOSED = 'room_closed'
 rooms = Storage(Room)
 room_players = Storage(RoomPlayer)
 rounds = Storage(Round)
+round_results = Storage(RoundResult)
 
 
 # --- CODE ---
@@ -115,6 +118,32 @@ async def round_started(session: AsyncSession, data: RoundStarted) -> None:
     :return: None.
     """
     await rounds.add(session, round_row(data))
+
+
+async def round_finished(session: AsyncSession, data: RoundFinished) -> None:
+    """
+    Stores how a round ended and how everyone did in it.
+
+    :param session: The event's session.
+    :param data: The event's data.
+
+    :return: None.
+    """
+    # added here too when its start never landed
+    await rounds.upsert(
+        session,
+        {
+            **round_row(data),
+            'ended_at': data.ended_at,
+            'end_reason': data.end_reason,
+        },
+        changes=['ended_at', 'end_reason'],
+    )
+
+    await round_results.add_many(session, [
+        {'round_id': data.round_id, **result.model_dump()}
+        for result in data.results
+    ])
 
 
 def round_row(data: RoundStarted) -> dict[str, object]:

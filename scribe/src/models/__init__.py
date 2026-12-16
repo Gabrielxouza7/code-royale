@@ -8,6 +8,7 @@ from src.models.event import Event
 from src.models.room import Room
 from src.models.room_player import RoomPlayer
 from src.models.round import Round
+from src.models.round_result import RoundResult
 
 
 # --- EXPORTS ---
@@ -17,4 +18,5 @@ __all__ = [
     'Room',
     'RoomPlayer',
     'Round',
+    'RoundResult',
 ]
