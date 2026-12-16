@@ -152,6 +152,7 @@ describe('room store', () => {
 
     room.status = 'PLAYING';
     room.round = {
+      id: '11111111-1111-1111-1111-111111111111',
       challenge,
       startedAt: 1,
       endsAt: 2,

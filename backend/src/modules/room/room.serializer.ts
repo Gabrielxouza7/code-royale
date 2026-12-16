@@ -23,6 +23,8 @@ export type ChallengeLookup = (id: string) => Challenge | null;
  * A round as stored: maps become entry lists, the challenge its id.
  */
 interface StoredRound {
+  // missing on rounds stored before rounds had an id
+  id?: string;
   challengeId: string;
   startedAt: number;
   endsAt: number;
@@ -67,6 +69,7 @@ export function serializeRoom(room: Room): string {
     status: room.status,
     players: [...room.players.values()],
     round: round && {
+      id: round.id,
       challengeId: round.challenge.id,
       startedAt: round.startedAt,
       endsAt: round.endsAt,
@@ -118,6 +121,7 @@ export function parseRoom(json: string, findChallenge: ChallengeLookup): Room {
     status: stored.status,
     players: new Map(stored.players.map((player) => [player.id, player])),
     round: round && challenge && {
+      id: round.id ?? deriveId(`round:${id}:${round.startedAt}`),
       challenge,
       startedAt: round.startedAt,
       endsAt: round.endsAt,
