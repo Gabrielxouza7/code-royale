@@ -35,12 +35,13 @@ func LogStarted(
 		slog.Any("enabled_languages", enabled),
 		slog.Any("allowed_origins", cfg.AllowedOrigins),
 		slog.Bool("isolated", isolated),
-		slog.String("redis", redisHost(cfg.RedisURL)),
+		slog.String("redis", host(cfg.RedisURL)),
+		slog.String("events", host(cfg.NatsURL)),
 	)
 }
 
-// redisHost is where redis is, without the credentials a url may carry.
-func redisHost(raw string) string {
+// host is where a url points, without the credentials it may carry.
+func host(raw string) string {
 
 	parsed, err := url.Parse(raw)
 

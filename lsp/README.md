@@ -66,7 +66,7 @@ Or on the host, with Go and whichever servers are on the `PATH`:
 
 ```bash
 LSP_SECRET=$(openssl rand -hex 32) REDIS_URL=redis://localhost:6379 go run .
-go test ./...            # needs Redis too, on REDIS_URL or localhost:6379
+go test ./...            # needs Redis and NATS: REDIS_URL, NATS_URL or localhost
 ```
 
 The backend needs the same `LSP_SECRET`, and the frontend
@@ -77,6 +77,7 @@ The backend needs the same `LSP_SECRET`, and the frontend
 | `LSP_SECRET` | required | shared with the backend, 32+ characters |
 | `REDIS_URL` | required | spent tickets and sessions per player, e.g. `redis://localhost:6379` |
 | `REDIS_KEY_PREFIX` | `code-royale:` | put before every key |
+| `NATS_URL` | unset | where events are published, e.g. `nats://localhost:4222`; unset turns them off |
 | `PORT` / `HOST` | `3001` / `0.0.0.0` | where it listens |
 | `CORS_ORIGIN` | `http://localhost:5173` | origins browsers connect from |
 | `MAX_SESSIONS` | `16` | servers at once on this instance; each takes 100 to 700 MB |
@@ -98,6 +99,7 @@ JSON on stdout, one line per event, each with `event` (its name, also in
 | `session` | a connection ends, whatever happened | see below |
 | `stopped` | the service stops | `uptime_s`, `sessions_ended` |
 | `server_stderr` | a language server writes to stderr, with `LOG_LEVEL=debug` | `session_id`, `line` |
+| `event_publish_failed` | an event could not be published; it is lost | `event_name`, `error` |
 
 `session` is the summary a connection leaves; refusals only get this
 one:
@@ -123,6 +125,19 @@ never does (a file outside the workspace, a message over the limit);
 `INFO` otherwise. A panic ends only its session, never the service, and
 its line carries the `stack`.
 
+## Events
+
+Each end of a connection with a valid ticket is also published as
+`lsp.session.ended`, for the [scribe](../scribe/) to keep: who, language,
+outcome and reason, times, setup and first reply, messages, and the
+load. Never the code. One without a valid ticket is only logged: anyone
+may open it. Its JSON Schema is in [schemas/events](../schemas/events/).
+
+`internal/events` hides the broker behind `Publisher`: `NATS` sends to
+NATS JetStream, in the same envelope as the backend's events, and with
+`NATS_URL` unset `None` drops everything. Publishing never waits; a
+publish that fails, or takes over 2 seconds, is logged and lost.
+
 ## Code
 
 ```
@@ -136,6 +151,7 @@ internal/
 ├── leases/              # sessions per player, renewed while they run
 ├── redisclient/         # the connection to Redis, checked on boot
 ├── redistest/           # a Redis of their own keys, for tests
+├── events/              # the event publishers: the interface, NATS, none
 ├── languages/
 │   ├── language.go      # what a language is
 │   └── catalog.go       # the languages: command and workspace files

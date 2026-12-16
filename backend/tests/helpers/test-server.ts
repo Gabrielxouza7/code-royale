@@ -12,6 +12,7 @@ import type { PublicRoom } from '../../src/modules/room/room.types.js';
 import type { CommandResponse } from '../../src/shared/socket-command.js';
 import { SOCKET_PATH } from '../../src/socket.js';
 import { FakeExecutor } from './fake-executor.js';
+import { MemoryEventPublisher } from './memory-event-publisher.js';
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { createClient } from 'redis';
@@ -55,12 +56,13 @@ export interface Identity {
 }
 
 /**
- * A running server and the fake sandbox behind it.
+ * A running server, the fake sandbox behind it and what it published.
  */
 export interface TestServer {
   app: FastifyInstance;
   url: string;
   executor: FakeExecutor;
+  events: MemoryEventPublisher;
 }
 
 /**
@@ -75,10 +77,12 @@ export async function startServer(
 ): Promise<TestServer> {
 
   const executor = new FakeExecutor();
+  const events = new MemoryEventPublisher();
 
   const app = buildApp({
     logger: false,
     executor,
+    events,
     challengeService: ChallengeService.load(FIXTURES),
     emptyRoomTtlMs: TEST_TIMINGS.emptyRoomTtlMs,
     reconnectGraceMs: TEST_TIMINGS.reconnectGraceMs,
@@ -92,7 +96,7 @@ export async function startServer(
 
   const address = app.server.address();
   const port = typeof address === 'object' && address ? address.port : 0;
-  const server = { app, url: `http://127.0.0.1:${port}`, executor };
+  const server = { app, url: `http://127.0.0.1:${port}`, executor, events };
 
   openServers.push(server);
 

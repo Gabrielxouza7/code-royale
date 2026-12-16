@@ -13,6 +13,8 @@ import { z } from 'zod';
 // --- GLOBALS ---
 const nameBodySchema = z.object({
   name: z.string().trim().min(1).max(20),
+  // the browser's anonymous id; a bad one is dropped, never refused
+  visitorId: z.uuid().nullish().catch(null),
 });
 
 const roomParamsSchema = z.object({
@@ -71,9 +73,9 @@ export async function roomRoutes(
 
   // create a room, the caller becomes the host
   app.post('/rooms', async (request, reply) => {
-    const { name } = parseInput(nameBodySchema, request.body);
+    const { name, visitorId } = parseInput(nameBodySchema, request.body);
 
-    const result = await roomService.create(name);
+    const result = await roomService.create(name, visitorId ?? null);
 
     request.wideEvent?.set(joinFields(result));
 
@@ -94,11 +96,11 @@ export async function roomRoutes(
   // join an existing room
   app.post('/rooms/:code/join', async (request, reply) => {
     const { code } = parseInput(roomParamsSchema, request.params);
-    const { name } = parseInput(nameBodySchema, request.body);
+    const { name, visitorId } = parseInput(nameBodySchema, request.body);
 
     request.wideEvent?.set({ room_code: code });
 
-    const result = await roomService.join(code, name);
+    const result = await roomService.join(code, name, visitorId ?? null);
 
     request.wideEvent?.set(joinFields(result));
 

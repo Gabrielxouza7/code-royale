@@ -29,6 +29,7 @@ export interface PlayerResult {
  * One round of a room: a challenge against the clock.
  */
 export interface Round {
+  id: string;
   challenge: Challenge;
   startedAt: number;
   endsAt: number;

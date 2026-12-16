@@ -4,6 +4,7 @@
 
 // --- IMPORTS ---
 import { request } from '../../shared/http.ts';
+import { visitorId } from '../../shared/visitor.ts';
 import type { JoinResponse } from './room.types.ts';
 import type { Room } from './room.types.ts';
 
@@ -18,14 +19,17 @@ import type { Room } from './room.types.ts';
  * @throws {ApiError} When the backend refuses or cannot be reached.
  */
 export function createRoom(name: string): Promise<JoinResponse> {
-  return request<JoinResponse>('POST', '/rooms', { name });
+  return request<JoinResponse>('POST', '/rooms', {
+    name,
+    visitorId: visitorId(),
+  });
 }
 
 /**
  * Look up a room by its code.
  *
  * @param {string} code The room code.
- *
+ *     
  * @returns {Promise<Room>} The room.
  *
  * @throws {ApiError} When the room does not exist.
@@ -49,6 +53,6 @@ export function joinRoom(code: string, name: string): Promise<JoinResponse> {
   return request<JoinResponse>(
     'POST',
     `/rooms/${encodeURIComponent(code)}/join`,
-    { name },
+    { name, visitorId: visitorId() },
   );
 }

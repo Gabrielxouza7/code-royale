@@ -3,6 +3,8 @@
  */
 
 // --- IMPORTS ---
+import type { EventPublisher } from '../../shared/events/event-publisher.js';
+import { generateId } from '../../shared/ids.js';
 import { generateRoomCode } from '../../shared/ids.js';
 import { tokensMatch } from '../../shared/ids.js';
 import { Event } from '../../shared/logging/events.js';
@@ -15,6 +17,11 @@ import { RoomCodeGenerationError } from './room.errors.js';
 import { RoomFullError } from './room.errors.js';
 import { RoomNotFoundError } from './room.errors.js';
 import { TooManyRoomsError } from './room.errors.js';
+import type { JoinedAs } from './room.events.js';
+import { playerJoined } from './room.events.js';
+import { playerLeft } from './room.events.js';
+import { roomClosed } from './room.events.js';
+import { roomCreated } from './room.events.js';
 import type { RoomChange } from './room.store.js';
 import type { RoomStore } from './room.store.js';
 import type { Player } from './room.types.js';
@@ -77,11 +84,13 @@ export class RoomService {
    *
    * @param {RoomStore} store Where rooms are kept.
    * @param {Scheduler} scheduler Runs the delayed removals.
+   * @param {EventPublisher} events Where what happens to rooms is told.
    * @param {RoomServiceOptions} options Settings and dependencies.
    */
   constructor(
     private readonly store: RoomStore,
     private readonly scheduler: Scheduler,
+    private readonly events: EventPublisher,
     private readonly options: RoomServiceOptions,
   ) {
     scheduler.handle(ROOM_TTL_TASK, (code) => this.expireRoom(code));
@@ -107,13 +116,17 @@ export class RoomService {
    * Create a room with the given player as host.
    *
    * @param {string} hostName The host's name.
+   * @param {string | null} visitorId The host's browser, if it said.
    *
    * @returns {Promise<JoinResult>} The new room and its host.
    *
    * @throws {TooManyRoomsError} When as many rooms exist as allowed.
    * @throws {RoomCodeGenerationError} When every code tried was taken.
    */
-  async create(hostName: string): Promise<JoinResult> {
+  async create(
+    hostName: string,
+    visitorId: string | null,
+  ): Promise<JoinResult> {
 
     const rooms = await this.store.count();
 
@@ -121,7 +134,7 @@ export class RoomService {
       throw new TooManyRoomsError({ rooms });
     }
 
-    const host = createPlayer(hostName);
+    const host = createPlayer(hostName, visitorId);
     const room = await this.createWithFreeCode(host);
 
     // nobody connected yet: the room expires if the host never shows up
@@ -133,6 +146,9 @@ export class RoomService {
       rooms: rooms + 1,
     });
 
+    this.events.publish('room.created', roomCreated(room));
+    this.events.publish('player.joined', playerJoined(room, host, 'host'));
+
     return { room, player: host };
   }
 
@@ -141,18 +157,23 @@ export class RoomService {
    *
    * @param {string} code The room code.
    * @param {string} playerName The player's name.
+   * @param {string | null} visitorId The player's browser, if it said.
    *
    * @returns {Promise<JoinResult>} The room and the new player.
    *
    * @throws {RoomNotFoundError} When the room does not exist.
    * @throws {RoomFullError} When the room reached the player limit.
    */
-  async join(code: string, playerName: string): Promise<JoinResult> {
+  async join(
+    code: string,
+    playerName: string,
+    visitorId: string | null,
+  ): Promise<JoinResult> {
 
-    const player = createPlayer(playerName);
+    const player = createPlayer(playerName, visitorId);
 
     // the new player must connect within the grace period
-    const { room } = await this.mutate(code, (room) => {
+    const change = await this.mutate(code, (room): JoinedAs => {
 
       // room reached the player limit
       if (room.players.size >= this.options.maxPlayersPerRoom) {
@@ -163,7 +184,12 @@ export class RoomService {
       }
 
       room.players.set(player.id, player);
+
+      // mid round: they watch until the next one
+      return room.status === 'PLAYING' ? 'late' : 'player';
     });
+
+    const { room, result: joinedAs } = change;
 
     log(this.options.logger, 'info', Event.PlayerJoined, {
       room_code: room.code,
@@ -171,6 +197,8 @@ export class RoomService {
       players: room.players.size,
       status: room.status,
     });
+
+    this.events.publish('player.joined', playerJoined(room, player, joinedAs));
 
     return { room, player };
   }
@@ -439,6 +467,8 @@ export class RoomService {
       players: room.players.size,
     });
 
+    this.events.publish('player.left', playerLeft(playerId, reason));
+
     // last player gone: drop the room
     if (room.players.size === 0) {
       await this.deleteRoom(room, 'empty');
@@ -503,6 +533,8 @@ export class RoomService {
       age_ms: Date.now() - room.createdAt,
       rounds: room.playedChallengeIds.length,
     });
+
+    this.events.publish('room.closed', roomClosed(room, reason));
   }
 
   /**
@@ -594,6 +626,7 @@ export class RoomService {
     // retry on collision
     for (let attempt = 0; attempt < MAX_ROOM_CODE_ATTEMPTS; attempt++) {
       const room: Room = {
+        id: generateId(),
         code: generateRoomCode(),
         hostId: host.id,
         status: 'LOBBY',

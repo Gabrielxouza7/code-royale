@@ -1,0 +1,110 @@
+{
+  "description": "A connection to the lsp service ended, refused ones included.",
+  "properties": {
+    "session_id": {
+      "title": "Session Id",
+      "type": "string"
+    },
+    "player_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Player Id"
+    },
+    "language": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Language"
+    },
+    "outcome": {
+      "enum": [
+        "ended",
+        "refused",
+        "failed"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "reason": {
+      "title": "Reason",
+      "type": "string"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "ended_at": {
+      "format": "date-time",
+      "title": "Ended At",
+      "type": "string"
+    },
+    "setup_ms": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Setup Ms"
+    },
+    "first_reply_ms": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "First Reply Ms"
+    },
+    "messages_in": {
+      "title": "Messages In",
+      "type": "integer"
+    },
+    "messages_out": {
+      "title": "Messages Out",
+      "type": "integer"
+    },
+    "messages_dropped": {
+      "title": "Messages Dropped",
+      "type": "integer"
+    },
+    "active_sessions": {
+      "title": "Active Sessions",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "session_id",
+    "player_id",
+    "language",
+    "outcome",
+    "reason",
+    "started_at",
+    "ended_at",
+    "setup_ms",
+    "first_reply_ms",
+    "messages_in",
+    "messages_out",
+    "messages_dropped",
+    "active_sessions"
+  ],
+  "title": "LspSessionEnded",
+  "type": "object"
+}

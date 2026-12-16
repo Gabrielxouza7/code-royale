@@ -1,15 +1,26 @@
 # Code Royale with Docker Compose
 
 Runs the whole game on one machine: frontend, backend, the lsp service,
-Redis, and
+the scribe that keeps the data, Redis, NATS, Postgres, and
 [Piston](https://github.com/engineer-man/piston), which runs player code.
 
 Every image is built from the source in this repo.
 
-Images built from `main` are also published on Docker Hub as
-`edu3983/code-royale:<service>-<version>-<commit>`, e.g.
-`backend-0.1.0-abc1234`, and as `<service>-latest`, which follows the last
-merge.
+## Images on Docker Hub
+
+Every merge to `main` publishes the image of each service, `backend`,
+`frontend`, `lsp` and `scribe`, to
+[edu3983/code-royale](https://hub.docker.com/r/edu3983/code-royale) on
+Docker Hub, by the `release` workflow.
+
+| Tag | What it is |
+|---|---|
+| `<service>-<version>-<commit>` | one build, e.g. `backend-0.15.1-85ee809`: `<version>` is the project's [VERSION](../VERSION) |
+| `<service>-latest` | the last merge to `main` |
+
+```bash
+docker pull edu3983/code-royale:backend-latest
+```
 
 ## Requirements
 
@@ -30,20 +41,24 @@ docker compose logs -f piston-packages   # first run installs languages, ~3 min
 ```
 
 The game is on http://localhost:8080. The backend is on `:3000` and the
-lsp service on `:3001`. Piston has no published port.
+lsp service on `:3001`. Piston, Redis, NATS, Postgres and the scribe
+have no published port.
 
 Health checks:
 
 ```bash
 curl -s localhost:3000/api/health
 curl -s localhost:3001/lsp/health
+docker compose exec scribe curl -s localhost:8000/system/health
 ```
 
 ## Development
 
-The dev overlay runs only Piston, on `127.0.0.1:2000`, and Redis, on
-`127.0.0.1:6379`. You run the other services on your machine and point
-the frontend at them.
+The dev overlay runs only Piston, on `127.0.0.1:2000`, Redis, on
+`127.0.0.1:6379`, NATS, on `127.0.0.1:4222` (monitoring on `:8222`), and
+Postgres, on `127.0.0.1:5432`. You run the other services on your machine
+and point the frontend at them; the scribe is in
+[scribe/README.md](../scribe/README.md#running-it).
 
 ```bash
 docker compose -f docker-compose.yaml -f docker-compose-dev.yaml up -d
@@ -63,6 +78,37 @@ CORS_ORIGIN=http://localhost:5173 docker compose up -d lsp
 Then run the frontend with `VITE_LSP_URL=ws://localhost:3001`. Compose
 reads `LSP_SECRET` from `.env` even in dev.
 
+## Data
+
+Redis, NATS and Postgres keep their data in `data/<service>`, outside
+git, so it survives `docker compose down`. Their settings are in
+`configs/<service>`; after editing one, run
+`docker compose restart <service>`.
+
+NATS keeps the events in a JetStream stream, `ROYALE_EVENTS`, for a week,
+and the scribe reads it at its own pace, so the game goes on while the
+scribe or Postgres are down. The stream belongs to the broker, not to who
+reads it: `nats-init` creates every stream in
+[configs/nats/streams](configs/nats/streams), or brings it up to date, on
+each `up`, whether the scribe ever started or not. One file per stream,
+as the JetStream API takes it; `max_age` and `duplicate_window` are in
+nanoseconds. After editing one, run `docker compose up nats-init`.
+
+Each service has a database of its own; today only the scribe has one.
+On its first start, Postgres runs
+[configs/postgres/init](configs/postgres/init): it creates the `scribe`
+role, its `scribe` database and an empty `scribe_test` one for its
+tests. The passwords come from `POSTGRES_PASSWORD` and
+`SCRIBE_DB_PASSWORD` in `.env`, and are only read when `data/postgres` is
+empty. To change them, or to start a service from
+scratch:
+
+```bash
+docker compose down
+rm -rf data/<service>
+docker compose up -d
+```
+
 ## Security
 
 Piston runs player code in a privileged container and has no
@@ -71,6 +117,9 @@ lsp service on networks with `internal: true`, so they have no internet
 access, and install Piston's packages in a separate compose project. The
 lsp service runs untrusted input too; see
 [lsp/README.md](../lsp/README.md#security).
+
+The Postgres passwords have defaults so the stack starts as is. Set your
+own in `.env` before the first start anywhere but your machine.
 
 ## Languages
 

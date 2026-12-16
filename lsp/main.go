@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"code-royale/lsp/internal/config"
+	"code-royale/lsp/internal/events"
 	"code-royale/lsp/internal/leases"
 	"code-royale/lsp/internal/ledger"
 	"code-royale/lsp/internal/logging"
@@ -62,6 +64,15 @@ func run() error {
 
 	defer client.Close()
 
+	publisher, err := newPublisher(cfg, logger)
+
+	if err != nil {
+		return err
+	}
+
+	// closed after the sessions, so their last events go out
+	defer publisher.Close()
+
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM,
 		os.Interrupt)
 	defer stop()
@@ -74,6 +85,7 @@ func run() error {
 		Ledger: ledger.NewRedis(client, cfg.RedisKeyPrefix),
 		Leases: leases.NewRedis(client, cfg.RedisKeyPrefix,
 			cfg.MaxSessionsPerPlayer),
+		Events: publisher,
 	})
 
 	httpServer := &http.Server{
@@ -122,4 +134,17 @@ func run() error {
 	logging.LogStopped(logger, started, running, cleanup)
 
 	return nil
+}
+
+// newPublisher sends events to NATS, or drops them when NATS_URL is unset.
+func newPublisher(cfg config.Config, logger *slog.Logger) (
+	events.Publisher,
+	error,
+) {
+
+	if cfg.NatsURL == "" {
+		return events.None{}, nil
+	}
+
+	return events.NewNATS(cfg.NatsURL, "lsp", events.Subjects, logger)
 }

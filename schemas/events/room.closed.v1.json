@@ -1,0 +1,30 @@
+{
+  "description": "A room went away: its last player left, or nobody came back.",
+  "properties": {
+    "room_id": {
+      "format": "uuid",
+      "title": "Room Id",
+      "type": "string"
+    },
+    "reason": {
+      "enum": [
+        "empty",
+        "expired"
+      ],
+      "title": "Reason",
+      "type": "string"
+    },
+    "closed_at": {
+      "format": "date-time",
+      "title": "Closed At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "room_id",
+    "reason",
+    "closed_at"
+  ],
+  "title": "RoomClosed",
+  "type": "object"
+}

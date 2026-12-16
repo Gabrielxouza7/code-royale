@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"code-royale/lsp/internal/config"
+	"code-royale/lsp/internal/events"
 	"code-royale/lsp/internal/leases"
 	"code-royale/lsp/internal/ledger"
 	"code-royale/lsp/internal/logging"
@@ -39,6 +40,7 @@ func shared(t *testing.T, maxPerPlayer int) Shared {
 	return Shared{
 		Ledger: ledger.NewRedis(client, prefix),
 		Leases: leases.NewRedis(client, prefix, maxPerPlayer),
+		Events: events.None{},
 	}
 }
 
@@ -309,7 +311,7 @@ func TestPanicIsLoggedAsFailure(t *testing.T) {
 	// as connect does: emit deferred first, so it runs last
 	func() {
 		event := newSessionEvent(1)
-		defer event.emit(logger)
+		defer event.emit(logger, events.None{})
 		defer event.recover()
 
 		panic("boom")

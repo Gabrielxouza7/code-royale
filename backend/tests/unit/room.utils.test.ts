@@ -25,6 +25,7 @@ import { it } from 'vitest';
  */
 function roomWith(players: Player[]): Room {
   return {
+    id: 'a0000000-0000-0000-0000-000000000000',
     code: 'ABCDE',
     hostId: players[0]?.id ?? '',
     status: 'LOBBY',
@@ -46,7 +47,10 @@ function roomWith(players: Player[]): Room {
  * @returns {Player} The player.
  */
 function player(name: string, connected: boolean): Player {
-  return { ...createPlayer(name), socketId: connected ? `s-${name}` : null };
+  return {
+    ...createPlayer(name, null),
+    socketId: connected ? `s-${name}` : null,
+  };
 }
 
 describe('toPublicRoom', () => {

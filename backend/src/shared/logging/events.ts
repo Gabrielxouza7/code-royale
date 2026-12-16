@@ -48,6 +48,9 @@ export const Event = {
   RedisDown: 'redis_down',
   RedisUp: 'redis_up',
 
+  // events: one could not be published; the game goes on
+  EventPublishFailed: 'event_publish_failed',
+
   TimerFailed: 'timer_failed',
 } as const;
 

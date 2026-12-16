@@ -26,6 +26,9 @@ type Config struct {
 	// prepended to every key, so apps can share one Redis
 	RedisKeyPrefix string
 
+	// the broker events are published to; empty turns events off
+	NatsURL string
+
 	// hosts browsers may connect from, e.g. "localhost:5173"
 	AllowedOrigins []string
 
@@ -64,6 +67,7 @@ func Load() (Config, error) {
 		Secret:         env("LSP_SECRET", ""),
 		RedisURL:       env("REDIS_URL", ""),
 		RedisKeyPrefix: env("REDIS_KEY_PREFIX", "code-royale:"),
+		NatsURL:        env("NATS_URL", ""),
 		WorkspacesDir:  env("WORKSPACES_DIR", defaultWorkspacesDir()),
 		NodeTypesDir:   env("NODE_TYPES_DIR", "/opt/lsp/node_modules/@types"),
 	}

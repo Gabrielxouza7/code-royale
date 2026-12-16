@@ -34,7 +34,7 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 
 	// the connection's one log line, whatever becomes of it
 	event := newSessionEvent(s.cfg.MaxSessions)
-	defer event.emit(s.logger)
+	defer event.emit(s.logger, s.events)
 	defer event.recover()
 
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{

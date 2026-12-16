@@ -20,6 +20,8 @@ export interface Player {
   id: string;
   name: string;
   token: string;
+  // the browser it plays from, anonymous; null when it did not say
+  visitorId: string | null;
   joinedAt: number;
   socketId: string | null;
 }
@@ -28,6 +30,8 @@ export interface Player {
  * A room, kept for as long as it has players.
  */
 export interface Room {
+  // codes are reused once a room is gone: the id never is
+  id: string;
   code: string;
   hostId: string;
   status: RoomStatus;

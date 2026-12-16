@@ -12,6 +12,7 @@ import type {
 import { RoomStore } from '../../src/modules/room/room.store.js';
 import type { Room } from '../../src/modules/room/room.types.js';
 import { createPlayer } from '../../src/modules/room/room.utils.js';
+import { generateId } from '../../src/shared/ids.js';
 import { acquireLock } from '../../src/shared/redis/lock.js';
 import { releaseLock } from '../../src/shared/redis/lock.js';
 import type { RedisClient } from '../../src/shared/redis/redis.js';
@@ -76,9 +77,10 @@ function startScheduler(leaseMs = 60_000): Scheduler {
  */
 function lobby(code: string): Room {
 
-  const host = createPlayer('Ana');
+  const host = createPlayer('Ana', null);
 
   return {
+    id: generateId(),
     code,
     hostId: host.id,
     status: 'LOBBY',
@@ -150,6 +152,7 @@ describe('room store', () => {
 
     room.status = 'PLAYING';
     room.round = {
+      id: '11111111-1111-1111-1111-111111111111',
       challenge,
       startedAt: 1,
       endsAt: 2,

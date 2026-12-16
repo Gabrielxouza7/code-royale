@@ -1,0 +1,65 @@
+{
+  "description": "A round started.",
+  "properties": {
+    "round_id": {
+      "format": "uuid",
+      "title": "Round Id",
+      "type": "string"
+    },
+    "room_id": {
+      "format": "uuid",
+      "title": "Room Id",
+      "type": "string"
+    },
+    "number": {
+      "title": "Number",
+      "type": "integer"
+    },
+    "challenge_id": {
+      "title": "Challenge Id",
+      "type": "string"
+    },
+    "difficulty": {
+      "enum": [
+        "easy",
+        "medium",
+        "hard"
+      ],
+      "title": "Difficulty",
+      "type": "string"
+    },
+    "difficulties": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Difficulties",
+      "type": "array"
+    },
+    "time_limit_seconds": {
+      "title": "Time Limit Seconds",
+      "type": "integer"
+    },
+    "players": {
+      "title": "Players",
+      "type": "integer"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "round_id",
+    "room_id",
+    "number",
+    "challenge_id",
+    "difficulty",
+    "difficulties",
+    "time_limit_seconds",
+    "players",
+    "started_at"
+  ],
+  "title": "RoundStarted",
+  "type": "object"
+}

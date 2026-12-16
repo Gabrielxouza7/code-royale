@@ -1,0 +1,14 @@
+# rebuilt inside the image
+.venv/
+**/__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# never bake secrets into the image
+.env
+.env.*
+!.env.example
+
+# not needed to run
+tests/

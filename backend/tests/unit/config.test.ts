@@ -87,6 +87,7 @@ describe('config', () => {
     [{ CORS_ORIGIN: ' , ' }, /CORS_ORIGIN/],
     [{ REDIS_URL: undefined }, /REDIS_URL/],
     [{ REDIS_URL: 'not a url' }, /REDIS_URL/],
+    [{ NATS_URL: 'not a url' }, /NATS_URL/],
   ])('refuses %j on boot', async (env, reason) => {
     await expect(loadConfig(env)).rejects.toThrow(reason);
   });

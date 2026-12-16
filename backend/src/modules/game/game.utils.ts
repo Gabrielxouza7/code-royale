@@ -3,6 +3,7 @@
  */
 
 // --- IMPORTS ---
+import { generateId } from '../../shared/ids.js';
 import type { Challenge } from '../challenge/challenge.types.js';
 import { toPublicChallenge } from '../challenge/challenge.utils.js';
 import type { PlayerResult } from './game.types.js';
@@ -24,6 +25,7 @@ export function createRound(challenge: Challenge, playerIds: string[]): Round {
   const startedAt = Date.now();
 
   return {
+    id: generateId(),
     challenge,
     startedAt,
     endsAt: startedAt + challenge.timeLimitSeconds * 1000,

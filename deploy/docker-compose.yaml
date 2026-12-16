@@ -32,6 +32,19 @@ x-backend-env: &backend-env
   # rooms, rounds, timers and broadcasts, shared by every instance
   REDIS_URL: redis://redis:6379
 
+  # where what happens in a game is published; unset turns events off
+  NATS_URL: nats://nats:4222
+
+# --- scribe environment ---
+x-scribe-env: &scribe-env
+
+  # general
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+  # takes the events the services publish and keeps them in its database
+  NATS_URL: nats://nats:4222
+  DATABASE_URL: postgresql+asyncpg://scribe:${SCRIBE_DB_PASSWORD:-goodpassword}@postgres:5432/scribe
+
 # --- lsp environment ---
 x-lsp-env: &lsp-env
 
@@ -51,6 +64,9 @@ x-lsp-env: &lsp-env
 
   # spent tickets and sessions per player, shared by every instance
   REDIS_URL: redis://redis:6379
+
+  # where each session is published when it ends; unset turns events off
+  NATS_URL: nats://nats:4222
 
 # --- piston environment ---
 x-piston-env: &piston-env
@@ -130,6 +146,43 @@ services:
       - edge
       - internal
       - state
+      - events
+
+  scribe-migrate:
+    build:
+      context: ../scribe
+      dockerfile: Dockerfile
+    image: code-royale-scribe:local
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    environment: *scribe-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - database
+
+  scribe:
+    build:
+      context: ../scribe
+      dockerfile: Dockerfile
+    image: code-royale-scribe:local
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/system/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    environment: *scribe-env
+    depends_on:
+      nats-init:
+        condition: service_completed_successfully
+      scribe-migrate:
+        condition: service_completed_successfully
+    networks:
+      - events
+      - database
 
   lsp:
     build:
@@ -168,6 +221,7 @@ services:
     networks:
       - edge
       - state
+      - events
 
   # --- data services ---
   redis:
@@ -186,6 +240,55 @@ services:
     mem_limit: ${REDIS_MEMORY_LIMIT:-512m}
     networks:
       - state
+
+  nats:
+    image: nats:2-alpine
+    command: ["-c", "/etc/nats/nats.conf"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8222/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+    volumes:
+      - ./configs/nats/nats.conf:/etc/nats/nats.conf:ro
+      - ./data/nats:/data
+    networks:
+      - events
+
+  nats-init:
+    image: natsio/nats-box:0.20.2-nonroot
+    entrypoint: ["sh", "/init-streams.sh"]
+    restart: "no"
+    volumes:
+      - ./configs/nats/init-streams.sh:/init-streams.sh:ro
+      - ./configs/nats/streams:/streams:ro
+    depends_on:
+      nats:
+        condition: service_healthy
+    networks:
+      - events
+
+  postgres:
+    image: postgres:18-alpine
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      SCRIBE_DB_PASSWORD: ${SCRIBE_DB_PASSWORD:-goodpassword}
+    volumes:
+      - ./configs/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./configs/postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./data/postgres:/var/lib/postgresql
+    networks:
+      - database
 
   # --- code execution ---
   piston:
@@ -226,6 +329,9 @@ networks:
     driver: bridge
   internal:
     driver: bridge
-  # only the backend and the lsp service reach redis
   state:
+    driver: bridge
+  events:
+    driver: bridge
+  database:
     driver: bridge

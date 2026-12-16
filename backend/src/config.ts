@@ -65,6 +65,9 @@ const envSchema = z.object({
   // prepended to every key, so other apps can share the same Redis
   REDIS_KEY_PREFIX: z.string().default('code-royale:'),
 
+  // the broker events are published to; unset turns events off
+  NATS_URL: z.url().optional(),
+
   // signs the tickets for the lsp service; unset turns autocomplete off
   LSP_SECRET: z.string().min(32).optional(),
   LSP_TICKET_TTL_SECONDS: z.coerce.number().int().positive().default(60),
@@ -96,6 +99,7 @@ export const config = {
   enabledLanguages: env.ENABLED_LANGUAGES,
   redisUrl: env.REDIS_URL,
   redisKeyPrefix: env.REDIS_KEY_PREFIX,
+  natsUrl: env.NATS_URL,
   lspSecret: env.LSP_SECRET,
   lspTicketTtlMs: env.LSP_TICKET_TTL_SECONDS * 1000,
 };
