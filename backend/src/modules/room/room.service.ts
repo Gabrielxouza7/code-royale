@@ -3,6 +3,7 @@
  */
 
 // --- IMPORTS ---
+import { generateId } from '../../shared/ids.js';
 import { generateRoomCode } from '../../shared/ids.js';
 import { tokensMatch } from '../../shared/ids.js';
 import { Event } from '../../shared/logging/events.js';
@@ -594,6 +595,7 @@ export class RoomService {
     // retry on collision
     for (let attempt = 0; attempt < MAX_ROOM_CODE_ATTEMPTS; attempt++) {
       const room: Room = {
+        id: generateId(),
         code: generateRoomCode(),
         hostId: host.id,
         status: 'LOBBY',

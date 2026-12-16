@@ -3,6 +3,7 @@
  */
 
 // --- IMPORTS ---
+import { deriveId } from '../../shared/ids.js';
 import { CHALLENGE_DIFFICULTIES } from '../challenge/challenge.types.js';
 import type { Challenge } from '../challenge/challenge.types.js';
 import type { ChallengeDifficulty } from '../challenge/challenge.types.js';
@@ -33,6 +34,8 @@ interface StoredRound {
  * A room as stored.
  */
 interface StoredRoom {
+  // missing on rooms stored before rooms had an id
+  id?: string;
   code: string;
   hostId: string;
   status: RoomStatus;
@@ -58,6 +61,7 @@ export function serializeRoom(room: Room): string {
   const round = room.round;
 
   const stored: StoredRoom = {
+    id: room.id,
     code: room.code,
     hostId: room.hostId,
     status: room.status,
@@ -104,7 +108,11 @@ export function parseRoom(json: string, findChallenge: ChallengeLookup): Room {
     }
   }
 
+  // stored before ids existed: derived from what told them apart
+  const id = stored.id ?? deriveId(`room:${stored.code}:${stored.createdAt}`);
+
   return {
+    id,
     code: stored.code,
     hostId: stored.hostId,
     status: stored.status,

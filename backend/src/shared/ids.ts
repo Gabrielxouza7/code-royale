@@ -1,5 +1,5 @@
 /**
- * Random id, code and token generators, and the token check.
+ * Id, code and token generators, and the token check.
  */
 
 // --- IMPORTS ---
@@ -39,6 +39,36 @@ export function generateRoomCode(): string {
  */
 export function generatePlayerId(): string {
   return randomUUID();
+}
+
+/**
+ * Generate a unique id for a room or a round.
+ *
+ * @returns {string} A random UUID.
+ */
+export function generateId(): string {
+  return randomUUID();
+}
+
+/**
+ * Derive a stable id from what already tells a record apart, for records
+ * stored before they had an id: the same seed always gives the same id.
+ *
+ * @param {string} seed What tells the record apart, e.g. code and time.
+ *
+ * @returns {string} A UUID shaped id.
+ */
+export function deriveId(seed: string): string {
+
+  const hex = createHash('sha256').update(seed).digest('hex');
+
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20, 32),
+  ].join('-');
 }
 
 /**

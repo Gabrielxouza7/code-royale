@@ -12,6 +12,7 @@ import type {
 import { RoomStore } from '../../src/modules/room/room.store.js';
 import type { Room } from '../../src/modules/room/room.types.js';
 import { createPlayer } from '../../src/modules/room/room.utils.js';
+import { generateId } from '../../src/shared/ids.js';
 import { acquireLock } from '../../src/shared/redis/lock.js';
 import { releaseLock } from '../../src/shared/redis/lock.js';
 import type { RedisClient } from '../../src/shared/redis/redis.js';
@@ -79,6 +80,7 @@ function lobby(code: string): Room {
   const host = createPlayer('Ana');
 
   return {
+    id: generateId(),
     code,
     hostId: host.id,
     status: 'LOBBY',

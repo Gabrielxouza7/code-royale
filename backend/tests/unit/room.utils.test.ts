@@ -25,6 +25,7 @@ import { it } from 'vitest';
  */
 function roomWith(players: Player[]): Room {
   return {
+    id: 'a0000000-0000-0000-0000-000000000000',
     code: 'ABCDE',
     hostId: players[0]?.id ?? '',
     status: 'LOBBY',

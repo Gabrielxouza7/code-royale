@@ -28,6 +28,8 @@ export interface Player {
  * A room, kept for as long as it has players.
  */
 export interface Room {
+  // codes are reused once a room is gone: the id never is
+  id: string;
   code: string;
   hostId: string;
   status: RoomStatus;
