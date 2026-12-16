@@ -82,6 +82,30 @@ class Storage[Model: Base]:
         await session.execute(statement)
 
 
+    async def upsert(
+        self,
+        session: AsyncSession,
+        values: Mapping[str, Any],
+        changes: Sequence[str],
+    ) -> None:
+        """
+        Adds a row, or changes some columns of the one already there.
+
+        :param session: The active database session.
+        :param values: Column names and their values.
+        :param changes: The columns to change when the row exists.
+
+        :return: None.
+        """
+        statement = insert(self.model).values(dict(values))
+        statement = statement.on_conflict_do_update(
+            index_elements=[self._key],
+            set_={column: statement.excluded[column] for column in changes},
+        )
+
+        await session.execute(statement)
+
+
     async def fill(
         self, session: AsyncSession, key: Any, values: Mapping[str, Any]
     ) -> None:
