@@ -203,6 +203,19 @@ services:
     networks:
       - events
 
+  nats-init:
+    image: natsio/nats-box:0.20.2-nonroot
+    entrypoint: ["sh", "/init-streams.sh"]
+    restart: "no"
+    volumes:
+      - ./configs/nats/init-streams.sh:/init-streams.sh:ro
+      - ./configs/nats/streams:/streams:ro
+    depends_on:
+      nats:
+        condition: service_healthy
+    networks:
+      - events
+
   # --- code execution ---
   piston:
     image: ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
