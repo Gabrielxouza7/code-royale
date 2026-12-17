@@ -4,6 +4,8 @@ Intake: keeps each event the broker hands over, exactly once.
 
 # --- IMPORTS ---
 from asyncio import Event as Signal
+from asyncio import wait_for
+from contextlib import suppress
 from pydantic import ValidationError
 from src.clients.broker import Delivery
 from src.clients.database import Database
@@ -33,6 +35,9 @@ MAX_ATTEMPTS = len(RETRY_DELAYS) + 1
 # events taken at once, and how long to wait for one
 BATCH = 50
 WAIT_SECONDS = 1.0
+
+# how long to wait after the broker failed, before reading again
+PAUSE_SECONDS = 5.0
 
 
 # --- CODE ---
@@ -85,8 +90,17 @@ class Intake:
         :return: None.
         """
         while not stop.is_set():
-            for delivery in await source.fetch(BATCH, WAIT_SECONDS):
-                await self.handle(delivery)
+            try:
+                for delivery in await source.fetch(BATCH, WAIT_SECONDS):
+                    await self.handle(delivery)
+
+            # the broker failed, e.g. while it restarts: what was not acked
+            # comes back on its own, so read again after a while
+            except Exception:
+                logger.exception('intake_failed')
+
+                with suppress(TimeoutError):
+                    await wait_for(stop.wait(), PAUSE_SECONDS)
 
 
     async def handle(self, delivery: Delivery) -> None:

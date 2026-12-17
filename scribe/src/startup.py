@@ -4,6 +4,7 @@ Startup and shutdown event handlers.
 
 # --- IMPORTS ---
 from fastapi import FastAPI
+from functools import partial
 from src.clients.broker import Broker
 from src.clients.broker import Stream
 from src.clients.database import Database
@@ -15,6 +16,8 @@ from src.system import Info
 
 import asyncio
 import logging
+import os
+import signal
 
 
 # --- GLOBALS ---
@@ -31,6 +34,27 @@ EVENTS = Stream(
 
 
 # --- CODE ---
+def on_intake_done(app: FastAPI, task: asyncio.Task[None]) -> None:
+    """
+    Ends the process when the intake stops before shutdown: the container
+    restarts, instead of staying up and healthy while keeping nothing.
+
+    :param app: The FastAPI application instance.
+    :param task: The intake, done.
+
+    :return: None.
+    """
+    # stopped on purpose, at shutdown
+    if app.state.stop.is_set():
+        return
+
+    error = None if task.cancelled() else task.exception()
+    logger.critical('intake_stopped', exc_info=error)
+
+    app.state.health.status = 'FAILURE'
+    os.kill(os.getpid(), signal.SIGTERM)
+
+
 async def on_startup(app: FastAPI) -> None:
     """
     Initialize the service on startup.
@@ -62,6 +86,7 @@ async def on_startup(app: FastAPI) -> None:
             app.state.broker, app.state.stop
         )
     )
+    app.state.intake.add_done_callback(partial(on_intake_done, app))
 
     app.state.health.status = 'OK'
 
@@ -78,7 +103,9 @@ async def on_shutdown(app: FastAPI) -> None:
     """
     # let the current batch finish, then close everything
     app.state.stop.set()
-    await app.state.intake
+
+    # an intake that died early raised already: its error was logged then
+    await asyncio.wait([app.state.intake])
     await app.state.broker.close()
     await app.state.database.close()
 
