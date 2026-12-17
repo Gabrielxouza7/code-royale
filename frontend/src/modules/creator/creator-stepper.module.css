@@ -1,0 +1,106 @@
+.steps {
+  display: flex;
+  justify-content: center;
+  gap: clamp(var(--space-3), 4vw, var(--space-7));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* the pencil line to the next step */
+.step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 22px;
+  left: calc(50% + 28px);
+  width: calc(100% + clamp(var(--space-3), 4vw, var(--space-7)) - 56px);
+  border-top: 2.5px dashed var(--ink-soft);
+  opacity: 0.5;
+  transform: rotate(-1.5deg);
+  transform-origin: left;
+
+  /* drawn once its dot has landed */
+  animation: draw 280ms ease-out both;
+  animation-delay: calc(550ms + var(--index) * 80ms);
+}
+
+@keyframes draw {
+  from {
+    transform: rotate(-1.5deg) scaleX(0);
+  }
+}
+
+.dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: var(--ink);
+  background: var(--paper-light);
+  border: var(--stroke) solid var(--ink);
+  border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-bounce);
+}
+
+.dot:not(:disabled):hover {
+  transform: rotate(-6deg) scale(1.08);
+}
+
+.dot:disabled {
+  color: var(--ink-soft);
+  border-style: dashed;
+  cursor: default;
+}
+
+.step[data-state='done'] .dot {
+  background: var(--success);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* visited but missing something: still plain paper, but inked in */
+.step[data-state='open'] .dot {
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* the current step, circled and filled in crown yellow */
+.ring {
+  position: absolute;
+  inset: -3px;
+  background: var(--crown);
+  border: var(--stroke) solid var(--ink);
+  border-radius: 52% 48% 55% 45% / 45% 55% 45% 55%;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.number {
+  position: relative;
+}
+
+.name {
+  font-family: var(--font-hand);
+  font-size: 17px;
+  color: var(--ink-soft);
+}
+
+.step[data-state='current'] .name {
+  color: var(--ink);
+}
+
+@media (max-width: 560px) {
+  .name {
+    display: none;
+  }
+}

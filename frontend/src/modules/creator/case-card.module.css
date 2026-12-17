@@ -1,0 +1,111 @@
+.card {
+  position: relative;
+  list-style: none;
+}
+
+.body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.label {
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 0.02em;
+}
+
+.remove {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 16px;
+  background: transparent;
+  border: 2px dashed transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-bounce);
+}
+
+.remove:not(:disabled):hover {
+  color: var(--danger);
+  border-color: var(--danger);
+  transform: rotate(90deg);
+}
+
+.remove:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.output {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.outputLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-hand);
+  font-size: 20px;
+}
+
+/* not run yet: an empty box to fill in */
+.pending {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  padding: var(--space-2);
+  font-family: var(--font-hand);
+  font-size: 17px;
+  text-align: center;
+  color: var(--ink-soft);
+  border: 2px dashed var(--ink-soft);
+  border-radius: 8px;
+  opacity: 0.8;
+}
+
+.io {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  max-height: 160px;
+  overflow: auto;
+  font-family: var(--font-code);
+  font-size: 14px;
+  background: var(--paper);
+  border-radius: 6px;
+}
+
+.failed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-family: var(--font-hand);
+  font-size: 18px;
+  color: var(--danger);
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

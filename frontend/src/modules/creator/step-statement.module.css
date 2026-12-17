@@ -1,0 +1,40 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.count {
+  margin-left: auto;
+  font-family: var(--font-hand);
+  font-size: 17px;
+  color: var(--ink-soft);
+}
+
+.preview {
+  position: relative;
+  rotate: 0.6deg;
+}
+
+/* a strip of tape holding the preview to the page */
+.tape {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  z-index: 2;
+  translate: -50% 0;
+  rotate: -3deg;
+  padding: 2px 18px 4px;
+  font-family: var(--font-hand);
+  font-size: 18px;
+  background: rgba(255, 213, 74, 0.85);
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+}
