@@ -26,6 +26,7 @@ const ROOM: Room = {
       difficulty: 'easy',
       timeLimitSeconds: 60,
       examples: [],
+      author: null,
     },
     startedAt: 0,
     endsAt: 60_000,
