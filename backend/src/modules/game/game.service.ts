@@ -40,6 +40,8 @@ type FinishReason = 'time_up' | 'everyone_judged';
 export interface GameServiceOptions {
   // the longest closing a round may take, judging included
   finishTimeoutMs: number;
+  // from the host's start to the first second of play
+  countdownMs: number;
   logger: FastifyBaseLogger;
 }
 
@@ -120,7 +122,11 @@ export class GameService {
         }
 
         // everyone in the room right now takes part
-        room.round = createRound(challenge, [...room.players.keys()]);
+        room.round = createRound(
+          challenge,
+          [...room.players.keys()],
+          this.options.countdownMs,
+        );
         room.status = 'PLAYING';
         room.playedChallengeIds.push(challenge.id);
 

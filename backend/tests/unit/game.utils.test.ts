@@ -51,6 +51,14 @@ describe('createRound', () => {
     expect([...round.results.keys()]).toEqual(['a', 'b']);
     expect(round.submissions.size).toBe(0);
   });
+
+  it('starts after the countdown, keeping the whole time limit', () => {
+    const before = Date.now();
+    const round = createRound(CHALLENGE, ['a'], 5000);
+
+    expect(round.startedAt).toBeGreaterThanOrEqual(before + 5000);
+    expect(round.endsAt - round.startedAt).toBe(60_000);
+  });
 });
 
 describe('toPublicRound', () => {

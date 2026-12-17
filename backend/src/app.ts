@@ -52,6 +52,10 @@ const SCHEDULER_LEASE_MS = 5 * 60 * 1000;
 // a judging this much slower than the sandbox timeout counts as lost
 const JUDGE_MARGIN_MS = 10_000;
 
+// from the host's start to the first second of play: 5, 4, 3, 2, 1, each
+// shown for 700 ms by the frontend
+const ROUND_COUNTDOWN_MS = 3500;
+
 // --- CODE ---
 /**
  * What the app can be built with; tests swap in fakes and short timers.
@@ -71,6 +75,7 @@ export interface AppOptions {
   redisUrl?: string;
   redisKeyPrefix?: string;
   schedulerPollMs?: number;
+  roundCountdownMs?: number;
   judgeTimeoutMs?: number;
   logger?: boolean;
   logStream?: { write(line: string): void };
@@ -171,6 +176,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     {
       // drafts judged, then whatever got lost waited for and judged again
       finishTimeoutMs: judgeTimeoutMs * 3,
+      countdownMs: options.roundCountdownMs ?? ROUND_COUNTDOWN_MS,
       logger: app.log,
     },
   );

@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { useState } from 'react';
 
 // --- GLOBALS ---
+// fine enough for a clock showing seconds
 const TICK_MS = 250;
 
 // --- CODE ---
@@ -14,10 +15,11 @@ const TICK_MS = 250;
  * Tick with the server's current time.
  *
  * @param {number} clockOffset Server clock minus local clock, in ms.
+ * @param {number} tickMs How often to tick; less for faster countdowns.
  *
  * @returns {number} The server's time now, in ms since the epoch.
  */
-export function useServerNow(clockOffset: number): number {
+export function useServerNow(clockOffset: number, tickMs = TICK_MS): number {
 
   const [now, setNow] = useState(() => Date.now() + clockOffset);
 
@@ -25,10 +27,10 @@ export function useServerNow(clockOffset: number): number {
 
     const timer = window.setInterval(() => {
       setNow(Date.now() + clockOffset);
-    }, TICK_MS);
+    }, tickMs);
 
     return () => window.clearInterval(timer);
-  }, [clockOffset]);
+  }, [clockOffset, tickMs]);
 
   return now;
 }

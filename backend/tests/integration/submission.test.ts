@@ -3,6 +3,7 @@
  */
 
 // --- IMPORTS ---
+import type { AppOptions } from '../../src/app.js';
 import type { PublicRoom } from '../../src/modules/room/room.types.js';
 import { PROGRAMS } from '../helpers/fake-executor.js';
 import { createRoom } from '../helpers/test-server.js';
@@ -18,12 +19,13 @@ import { it } from 'vitest';
  * A running round with the given players connected, the first one hosting.
  *
  * @param {string[]} names The players' names.
+ * @param {AppOptions} options Overrides for the test server.
  *
  * @returns The server and one client per name.
  */
-async function roundWith(names: string[]) {
+async function roundWith(names: string[], options: AppOptions = {}) {
 
-  const server = await startServer();
+  const server = await startServer(options);
   const host = await createRoom(server, names[0] ?? 'Host');
   const identities = [host];
 
@@ -144,6 +146,31 @@ describe('running the examples', () => {
     );
 
     expect(response.error).toBe('not_in_round_error');
+  });
+});
+
+describe('the countdown', () => {
+
+  it('starts the clock after it, and refuses code until then', async () => {
+    const before = Date.now();
+    const { clients: [ana] } = await roundWith(['Ana'], {
+      roundCountdownMs: 400,
+    });
+
+    const round = ana!.state?.round;
+
+    expect(round?.startedAt).toBeGreaterThanOrEqual(before + 400);
+    expect((round?.endsAt ?? 0) - (round?.startedAt ?? 0)).toBe(2000);
+
+    const early = await ana!.emit('submission:run', program(PROGRAMS.sum));
+
+    expect(early.error).toBe('round_not_started_error');
+
+    await new Promise((resolve) => setTimeout(resolve, 450));
+
+    const late = await ana!.emit('submission:run', program(PROGRAMS.sum));
+
+    expect(late.ok).toBe(true);
   });
 });
 
