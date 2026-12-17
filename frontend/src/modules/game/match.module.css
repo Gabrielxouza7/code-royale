@@ -7,12 +7,16 @@
   margin: 0 auto;
 }
 
+/* floats over the page as it scrolls: clicks go through it, to the
+   buttons it covers, and its numbers cannot be selected */
 .bar {
   position: sticky;
   top: var(--space-3);
   z-index: 5;
   display: flex;
   justify-content: center;
+  pointer-events: none;
+  user-select: none;
 }
 
 .grid {
