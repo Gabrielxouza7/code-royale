@@ -13,6 +13,7 @@ const MESSAGES: Record<string, string> = {
   game_not_finished_error: 'The round is not over yet.',
   no_challenges_error: 'No challenge has those difficulties.',
   round_not_running_error: 'There is no round in progress.',
+  round_not_started_error: 'Hold on, the round has not started yet.',
   not_in_round_error: 'You join the next round.',
   already_submitted_error: 'You already submitted this round.',
   no_submission_error: 'This player did not submit anything.',

@@ -7,11 +7,13 @@ import { Button } from '../../components/button/button.tsx';
 import {
   ConfirmDialog,
 } from '../../components/confirm-dialog/confirm-dialog.tsx';
+import { Countdown } from '../../components/countdown/countdown.tsx';
 import { Scribble } from '../../components/scribble/scribble.tsx';
 import { Select } from '../../components/select/select.tsx';
 import { Stamp } from '../../components/stamp/stamp.tsx';
 import { describeUnknownError } from '../../shared/errors.ts';
 import { useLanguages } from '../language/language.api.ts';
+import { DIFFICULTY_LABELS } from '../room/room.difficulties.ts';
 import type { Room } from '../room/room.types.ts';
 import type { Draft } from './game.types.ts';
 import type { ExampleResult } from './game.types.ts';
@@ -41,6 +43,13 @@ const CodeEditor = lazy(async () => {
 
 // a round this fresh greets the player with a stamp
 const FRESH_ROUND_MS = 4000;
+
+// how long each number of the countdown stays up; the backend's countdown
+// is five of them
+const COUNTDOWN_STEP_MS = 700;
+
+// how often the clock ticks while counting down
+const COUNTDOWN_TICK_MS = 50;
 
 // --- CODE ---
 /**
@@ -75,9 +84,26 @@ export function Match({ room, selfId, clockOffset, send }: MatchProps) {
   const result = findResult(room, selfId);
 
   const languages = useLanguages();
-  const now = useServerNow(clockOffset);
-  const remainingMs = round.endsAt - now;
+  // ticks fast during the countdown, so each number lasts the same
+  const [fastTick, setFastTick] = useState(true);
+  const now = useServerNow(
+    clockOffset,
+    fastTick ? COUNTDOWN_TICK_MS : undefined,
+  );
+
+  // the countdown before the round: the clock only runs once it is over
+  const startsInMs = round.startedAt - now;
+  const counting = startsInMs > 0;
+  const remainingMs = round.endsAt - Math.max(now, round.startedAt);
   const timeUp = remainingMs <= 0;
+
+  // opened during the countdown: its end is greeted with a stamp
+  const [sawCountdown] = useState(counting);
+
+  // past the countdown: back to the usual tick
+  if (fastTick && !counting) {
+    setFastTick(false);
+  }
 
   const syncDraft = useCallback((draft: Draft) => {
     return send('submission:draft', draft);
@@ -102,16 +128,22 @@ export function Match({ room, selfId, clockOffset, send }: MatchProps) {
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [pendingLanguage, setPendingLanguage] = useState<string | null>(null);
   const [stamp, setStamp] = useState<StampState | null>(() => {
-    return now - round.startedAt < FRESH_ROUND_MS
+    const sinceStart = now - round.startedAt;
+
+    return sinceStart >= 0 && sinceStart < FRESH_ROUND_MS
       ? { text: 'GO!', color: 'var(--gem)' }
       : null;
   });
 
   const submitted = result?.submittedAt != null;
-  const locked = submitted || submitting || timeUp;
+  const locked = counting || submitted || submitting || timeUp;
   const hasCode = Boolean(editor.draft?.code.trim());
 
-  useTimeUp(timeUp && !submitted, () => {
+  useOnceTrue(sawCountdown && !counting, () => {
+    setStamp({ text: 'GO!', color: 'var(--gem)' });
+  });
+
+  useOnceTrue(timeUp && !submitted, () => {
     editor.flush();
     setStamp({ text: 'TIME!', color: 'var(--gem)' });
   });
@@ -302,6 +334,12 @@ export function Match({ room, selfId, clockOffset, send }: MatchProps) {
         The code you wrote will be replaced by the new language template.
       </ConfirmDialog>
 
+      <Countdown count={Math.ceil(startsInMs / COUNTDOWN_STEP_MS)}>
+        {DIFFICULTY_LABELS[round.challenge.difficulty]} challenge,{' '}
+        {Math.round(round.challenge.timeLimitSeconds / 60)} minutes on the
+        clock
+      </Countdown>
+
       <Stamp
         text={stamp?.text ?? null}
         color={stamp?.color}
@@ -319,7 +357,7 @@ export function Match({ room, selfId, clockOffset, send }: MatchProps) {
  *
  * @returns {void}
  */
-function useTimeUp(condition: boolean, callback: () => void): void {
+function useOnceTrue(condition: boolean, callback: () => void): void {
 
   const fired = useRef(false);
   const latest = useRef(callback);
