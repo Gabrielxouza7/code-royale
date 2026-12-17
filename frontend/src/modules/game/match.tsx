@@ -13,6 +13,8 @@ import { Select } from '../../components/select/select.tsx';
 import { Stamp } from '../../components/stamp/stamp.tsx';
 import { describeUnknownError } from '../../shared/errors.ts';
 import { useLanguages } from '../language/language.api.ts';
+import { NotebookButton } from '../notebook/notebook-button.tsx';
+import { Notebook } from '../notebook/notebook.tsx';
 import { DIFFICULTY_LABELS } from '../room/room.difficulties.ts';
 import type { Room } from '../room/room.types.ts';
 import type { Draft } from './game.types.ts';
@@ -114,8 +116,11 @@ export function Match({ room, selfId, clockOffset, send }: MatchProps) {
     return (data as { ticket: string }).ticket;
   }, [send]);
 
+  // the code and the notebook are kept per room and round
+  const roundKey = `${room.code}:${round.startedAt}`;
+
   const editor = useEditorDraft(
-    `${room.code}:${round.startedAt}`,
+    roundKey,
     languages,
     syncDraft,
   );
@@ -126,6 +131,7 @@ export function Match({ room, selfId, clockOffset, send }: MatchProps) {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
+  const [notebookOpen, setNotebookOpen] = useState(false);
   const [pendingLanguage, setPendingLanguage] = useState<string | null>(null);
   const [stamp, setStamp] = useState<StampState | null>(() => {
     const sinceStart = now - round.startedAt;
@@ -254,6 +260,7 @@ export function Match({ room, selfId, clockOffset, send }: MatchProps) {
             />
 
             <div className={styles.actions}>
+              <NotebookButton onClick={() => setNotebookOpen(true)} />
               <Button
                 variant="secondary"
                 disabled={locked || running || !hasCode}
@@ -333,6 +340,13 @@ export function Match({ room, selfId, clockOffset, send }: MatchProps) {
       >
         The code you wrote will be replaced by the new language template.
       </ConfirmDialog>
+
+      <Notebook
+        roundKey={roundKey}
+        challenge={round.challenge}
+        open={notebookOpen}
+        onOpenChange={setNotebookOpen}
+      />
 
       <Countdown count={Math.ceil(startsInMs / COUNTDOWN_STEP_MS)}>
         {DIFFICULTY_LABELS[round.challenge.difficulty]} challenge,{' '}
