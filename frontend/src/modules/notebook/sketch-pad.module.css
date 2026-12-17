@@ -1,0 +1,61 @@
+/* grid paper, the same squares as the page's background; its width is
+   the unit text boxes on it are sized with */
+.sheet {
+  position: relative;
+  container-type: inline-size;
+  background-color: var(--paper-light);
+  background-image:
+    linear-gradient(var(--ink-faint) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ink-faint) 1px, transparent 1px);
+  /* 24 sheet units, at whatever size the sheet is shown */
+  background-size: calc(100% / 25) calc(100% / 35);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+
+.pad {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* the finger draws, it does not scroll */
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.pad[data-tool='eraser'] {
+  cursor: cell;
+}
+
+.pad[data-tool='text'] {
+  cursor: text;
+}
+
+/* text sits on the sheet: the pen draws over it, it is not selected */
+.text {
+  font-family: var(--font-hand);
+  white-space: pre;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* a block of text's handles: the grip on its left moves it, the corner
+   resizes it */
+.grip,
+.corner {
+  fill: var(--paper);
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+  cursor: grab;
+  transition: fill var(--duration-fast);
+}
+
+.grip:hover,
+.corner:hover {
+  fill: var(--crown);
+  stroke: var(--ink);
+}
+
+.corner {
+  cursor: nwse-resize;
+}
