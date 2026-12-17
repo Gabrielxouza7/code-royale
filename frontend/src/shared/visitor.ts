@@ -39,3 +39,15 @@ export function visitorId(): string | null {
 
   return id;
 }
+
+/**
+ * The id this browser plays under, without making one.
+ *
+ * @returns {string | null} The id, or null when none was made yet.
+ */
+export function storedVisitorId(): string | null {
+
+  const stored = readStored<string>(VISITOR_KEY);
+
+  return typeof stored === 'string' && UUID.test(stored) ? stored : null;
+}
