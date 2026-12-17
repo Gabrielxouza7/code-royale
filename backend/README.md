@@ -106,7 +106,7 @@ Everything lives in Redis, under `REDIS_KEY_PREFIX`:
 | `rooms` | every room code, to count them for `MAX_ROOMS` |
 | `drafts:<code>:<round start>` | each player's latest code, a hash |
 | `schedule` | timers: round end, empty room, reconnect grace |
-| `runs` | example runs going on, for `MAX_CONCURRENT_RUNS` |
+| `runs` | example and creator runs going on, for `MAX_CONCURRENT_RUNS` |
 | `lock:run:<player>` / `lock:finish:<code>` | one run per player, one instance closing a round |
 
 A room changes only through a compare and set, retried when two
@@ -192,6 +192,13 @@ ever reach players. Outputs are compared after trimming trailing spaces
 and newlines.
 Keep each test's input under about 30 KB: Piston refuses bigger requests.
 
+Most new challenges come from the creator page (`/create` on the
+frontend). It runs the person's solution through `POST /api/creator/runs`,
+which answers what it printed for each input, so the outputs are written
+by a program, not by hand. Those runs take the same slots as the
+players' example runs. The page then opens a pull request on GitHub with
+the file.
+
 Size the tests for a straightforward solution, not only the best one:
 one that skips the key optimization, such as trial division up to √N
 instead of a sieve, must pass in Python in well under the 5 second run
@@ -210,6 +217,7 @@ src/
     ├── room/            # create, join, presence, host hand-over, store
     ├── game/            # rounds, timer, ranking
     ├── challenge/       # loads and picks challenges
+    ├── creator/         # runs the solution of a challenge being written
     ├── submission/      # example runs, drafts, judging
     ├── executor/        # the Piston client
     ├── language/        # the language catalog
