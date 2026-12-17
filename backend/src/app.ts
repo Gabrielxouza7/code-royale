@@ -5,6 +5,8 @@
 // --- IMPORTS ---
 import { config } from './config.js';
 import { ChallengeService } from './modules/challenge/challenge.service.js';
+import { creatorRoutes } from './modules/creator/creator.routes.js';
+import { CreatorService } from './modules/creator/creator.service.js';
 import type { CodeExecutor } from './modules/executor/executor.types.js';
 import { PistonExecutor } from './modules/executor/piston.executor.js';
 import { GameService } from './modules/game/game.service.js';
@@ -135,20 +137,29 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     },
   );
 
+  const executor = options.executor
+    ?? new PistonExecutor(config.pistonUrl, config.pistonTimeoutMs);
+
+  const maxConcurrentRuns =
+    options.maxConcurrentRuns ?? config.maxConcurrentRuns;
+
   const submissionService = new SubmissionService(
     roomService,
     new DraftStore(redis.client),
     events,
-    options.executor
-      ?? new PistonExecutor(config.pistonUrl, config.pistonTimeoutMs),
+    executor,
     redis.client,
     {
-      maxConcurrentRuns:
-        options.maxConcurrentRuns ?? config.maxConcurrentRuns,
+      maxConcurrentRuns,
       judgeTimeoutMs,
       logger: app.log,
     },
   );
+
+  const creatorService = new CreatorService(executor, redis.client, {
+    maxConcurrentRuns,
+    runTimeoutMs: judgeTimeoutMs,
+  });
 
   const gameService = new GameService(
     roomService,
@@ -173,6 +184,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   });
 
   const enabledLanguages = options.enabledLanguages ?? config.enabledLanguages;
+  const maxCodeLength = options.maxCodeLength ?? config.maxCodeLength;
 
   // what this instance runs with, once it listens; never the secrets
   app.addHook('onListen', async () => {
@@ -185,8 +197,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
       max_rooms: options.maxRooms ?? config.maxRooms,
       max_players_per_room:
         options.maxPlayersPerRoom ?? config.maxPlayersPerRoom,
-      max_concurrent_runs:
-        options.maxConcurrentRuns ?? config.maxConcurrentRuns,
+      max_concurrent_runs: maxConcurrentRuns,
       lsp: lspSecret !== undefined,
       piston: new URL(config.pistonUrl).origin,
       redis: new URL(options.redisUrl ?? config.redisUrl).host,
@@ -210,6 +221,11 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     api.register(languageRoutes, {
       languages: pickLanguages(enabledLanguages),
     });
+    api.register(creatorRoutes, {
+      creatorService,
+      languageIds: enabledLanguages,
+      maxCodeLength,
+    });
   }, { prefix: API_PREFIX });
 
   // register the socket handlers
@@ -219,7 +235,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   registerGameSocket(io, gameService, app.log);
   registerSubmissionSocket(io, submissionService, app.log, {
     languageIds: enabledLanguages,
-    maxCodeLength: options.maxCodeLength ?? config.maxCodeLength,
+    maxCodeLength,
   });
   registerLspSocket(io, lspService, app.log, enabledLanguages);
 

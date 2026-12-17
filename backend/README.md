@@ -106,7 +106,7 @@ Everything lives in Redis, under `REDIS_KEY_PREFIX`:
 | `rooms` | every room code, to count them for `MAX_ROOMS` |
 | `drafts:<code>:<round start>` | each player's latest code, a hash |
 | `schedule` | timers: round end, empty room, reconnect grace |
-| `runs` | example runs going on, for `MAX_CONCURRENT_RUNS` |
+| `runs` | example and creator runs going on, for `MAX_CONCURRENT_RUNS` |
 | `lock:run:<player>` / `lock:finish:<code>` | one run per player, one instance closing a round |
 
 A room changes only through a compare and set, retried when two
@@ -175,13 +175,29 @@ file stops the server, and the error names it.
   "difficulty": "easy",
   "timeLimitSeconds": 300,
   "examples": [{ "input": "2 5", "output": "7" }],
-  "tests": [{ "input": "-5 2", "output": "-3" }]
+  "tests": [{ "input": "-5 2", "output": "-3" }],
+  "author": "octocat",
+  "solution": {
+    "language": "python",
+    "code": "a, b = map(int, input().split())\nprint(a + b)"
+  }
 }
 ```
 
 Players see the examples. The tests stay on the server and decide the
-score. Outputs are compared after trimming trailing spaces and newlines.
+score. `author` and `solution` are optional: the author is a GitHub
+username, credited under the title in the game, and the solution is the
+reference one, for reviewers only. Neither the tests nor the solution
+ever reach players. Outputs are compared after trimming trailing spaces
+and newlines.
 Keep each test's input under about 30 KB: Piston refuses bigger requests.
+
+Most new challenges come from the creator page (`/create` on the
+frontend). It runs the person's solution through `POST /api/creator/runs`,
+which answers what it printed for each input, so the outputs are written
+by a program, not by hand. Those runs take the same slots as the
+players' example runs. The page then opens a pull request on GitHub with
+the file.
 
 Size the tests for a straightforward solution, not only the best one:
 one that skips the key optimization, such as trial division up to √N
@@ -201,6 +217,7 @@ src/
     ├── room/            # create, join, presence, host hand-over, store
     ├── game/            # rounds, timer, ranking
     ├── challenge/       # loads and picks challenges
+    ├── creator/         # runs the solution of a challenge being written
     ├── submission/      # example runs, drafts, judging
     ├── executor/        # the Piston client
     ├── language/        # the language catalog

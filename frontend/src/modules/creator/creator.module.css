@@ -1,0 +1,115 @@
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+}
+
+/* the small logo sits in one line, and takes the player home */
+.home {
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.home > * {
+  flex-direction: row;
+}
+
+.reset {
+  padding: 0;
+  font-family: var(--font-hand);
+  font-size: 19px;
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  text-decoration: underline wavy;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.reset:hover {
+  color: var(--danger);
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4) var(--space-7);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.title {
+  font-size: clamp(36px, 6vw, 56px);
+  line-height: 1;
+  color: var(--crown);
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 var(--ink);
+}
+
+/* each letter drops in on its own, so it needs a box to move */
+.letter {
+  display: inline-block;
+}
+
+.subtitle {
+  font-family: var(--font-hand);
+  font-size: 22px;
+  color: var(--ink-soft);
+}
+
+.stage {
+  min-height: 360px;
+}
+
+/* what is missing, on a sticky note */
+.problems {
+  align-self: center;
+  margin: 0;
+  padding: var(--space-3) var(--space-5) var(--space-3) var(--space-6);
+  font-family: var(--font-hand);
+  font-size: 20px;
+  background: #ffe9a8;
+  border: var(--stroke) solid var(--ink);
+  border-radius: 3px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+@media (max-width: 480px) {
+  .header {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .home h1 {
+    display: none;
+  }
+}

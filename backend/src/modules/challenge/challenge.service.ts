@@ -3,6 +3,7 @@
  */
 
 // --- IMPORTS ---
+import { LANGUAGES } from '../language/language.catalog.js';
 import { CHALLENGE_DIFFICULTIES } from './challenge.types.js';
 import type { Challenge } from './challenge.types.js';
 import type { ChallengeDifficulty } from './challenge.types.js';
@@ -20,6 +21,14 @@ const caseSchema = z.object({
   output: z.string(),
 });
 
+// a github username: letters, digits and single hyphens, 39 at most
+const GITHUB_USERNAME = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
+
+const solutionSchema = z.object({
+  language: z.enum(LANGUAGES.map((language) => language.id)),
+  code: z.string().trim().min(1),
+});
+
 const challengeSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
@@ -28,6 +37,8 @@ const challengeSchema = z.object({
   timeLimitSeconds: z.number().int().positive(),
   examples: z.array(caseSchema).min(1),
   tests: z.array(caseSchema).min(1),
+  author: z.string().regex(GITHUB_USERNAME).optional(),
+  solution: solutionSchema.optional(),
 });
 
 // --- CODE ---

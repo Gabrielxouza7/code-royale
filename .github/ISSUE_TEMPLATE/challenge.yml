@@ -5,8 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Want to write it yourself? A pull request with the json file is
-        even better, see CONTRIBUTING.md.
+        Want to write it yourself? The creator at
+        https://coderoyale.app/create turns it into a pull request in five
+        steps, see CONTRIBUTING.md.
   - type: input
     id: title
     attributes:

@@ -38,6 +38,24 @@
   --tag-color: var(--gem);
 }
 
+/* credit to whoever wrote it, in pencil under the title */
+.author {
+  margin: calc(var(--space-2) * -1) 0 var(--space-3);
+  font-family: var(--font-hand);
+  font-size: 18px;
+  color: var(--ink-soft);
+}
+
+.author a {
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.author a:hover {
+  color: var(--gem);
+}
+
 .description {
   white-space: pre-line;
 }

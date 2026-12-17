@@ -36,6 +36,18 @@ export function Problem({ challenge }: ProblemProps) {
           {DIFFICULTY_LABELS[challenge.difficulty]}
         </span>
       </div>
+      {challenge.author && (
+        <p className={styles.author}>
+          by{' '}
+          <a
+            href={`https://github.com/${challenge.author}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            @{challenge.author}
+          </a>
+        </p>
+      )}
       <p className={styles.description}>{challenge.description}</p>
 
       <h3 className={styles.subtitle}>Examples</h3>

@@ -20,6 +20,13 @@ account. It was made by Eduardo Kairalla to play with friends in spare time.
 - The most tests passed wins; the fastest submission breaks ties. After the
   round, everyone can read everyone's code.
 
+## Creating a challenge
+
+Anyone can write a new challenge at https://coderoyale.app/create: a title,
+a statement, a solution and the inputs. The page runs the solution to write
+the expected outputs, then opens a pull request on GitHub. Once reviewed and
+merged, the challenge joins the draw, credited to its author.
+
 ## Project
 
 - [Source code](https://github.com/eduardokairalla1/code-royale): MIT

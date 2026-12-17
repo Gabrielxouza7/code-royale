@@ -20,6 +20,7 @@ import styles from './home.module.css';
 import { motion } from 'motion/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useNavigate } from 'react-router';
 
 // --- GLOBALS ---
@@ -190,6 +191,17 @@ export function HomePage() {
             </form>
           </div>
         </Paper>
+      </motion.div>
+
+      <motion.div
+        className={styles.create}
+        initial={{ opacity: 0, rotate: 0 }}
+        animate={{ opacity: 1, rotate: -1.5 }}
+        transition={{ delay: 1 }}
+      >
+        <Link to="/create">
+          Got a challenge in mind? <strong>Create one →</strong>
+        </Link>
       </motion.div>
 
       <motion.footer

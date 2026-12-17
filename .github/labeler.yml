@@ -1,0 +1,7 @@
+# --- Labeler ---
+# Labels pull requests by the files they change; read by labeler.yaml.
+
+# a new or changed challenge in the catalog
+challenge:
+  - changed-files:
+      - any-glob-to-any-file: backend/challenges/**

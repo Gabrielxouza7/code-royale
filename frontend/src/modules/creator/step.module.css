@@ -1,0 +1,44 @@
+/* what every step shares: its heading and the line under it */
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.title {
+  font-size: clamp(28px, 4vw, 38px);
+  line-height: 1.1;
+}
+
+.lead {
+  max-width: 60ch;
+  font-family: var(--font-hand);
+  font-size: 21px;
+  color: var(--ink-soft);
+}
+
+/* a label in the same hand as the fields' */
+.label {
+  font-family: var(--font-hand);
+  font-size: 20px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

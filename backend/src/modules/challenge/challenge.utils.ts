@@ -12,7 +12,7 @@ import type { PublicChallenge } from './challenge.types.js';
  *
  * @param {Challenge} challenge The challenge.
  *
- * @returns {PublicChallenge} The challenge without its hidden tests.
+ * @returns {PublicChallenge} The challenge without its tests and solution.
  */
 export function toPublicChallenge(challenge: Challenge): PublicChallenge {
 
@@ -23,5 +23,6 @@ export function toPublicChallenge(challenge: Challenge): PublicChallenge {
     difficulty: challenge.difficulty,
     timeLimitSeconds: challenge.timeLimitSeconds,
     examples: challenge.examples,
+    author: challenge.author ?? null,
   };
 }

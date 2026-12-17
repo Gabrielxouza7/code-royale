@@ -41,6 +41,8 @@ export interface Challenge {
   difficulty: ChallengeDifficulty;
   timeLimitSeconds: number;
   examples: ChallengeCase[];
+  // github username of whoever wrote it, null for the original ones
+  author: string | null;
 }
 
 /**

@@ -5,12 +5,22 @@
 // --- IMPORTS ---
 import { Button } from './components/button/button.tsx';
 import { Notice } from './components/notice/notice.tsx';
+import { Scribble } from './components/scribble/scribble.tsx';
 import { HomePage } from './modules/home/home.page.tsx';
 import { RoomPage } from './modules/room/room.page.tsx';
+import { lazy } from 'react';
+import { Suspense } from 'react';
 import { BrowserRouter } from 'react-router';
 import { Route } from 'react-router';
 import { Routes } from 'react-router';
 import { useNavigate } from 'react-router';
+
+// --- GLOBALS ---
+// the creator brings the editor along: load it only when needed
+const CreatorPage = lazy(async () => {
+  const module = await import('./modules/creator/creator.page.tsx');
+  return { default: module.CreatorPage };
+});
 
 // --- CODE ---
 /**
@@ -25,6 +35,14 @@ export function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/game/:code" element={<RoomPage />} />
+        <Route
+          path="/create"
+          element={(
+            <Suspense fallback={<Scribble label="Sharpening the pencil..." />}>
+              <CreatorPage />
+            </Suspense>
+          )}
+        />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
