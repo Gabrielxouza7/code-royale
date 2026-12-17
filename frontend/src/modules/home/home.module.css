@@ -58,6 +58,25 @@
   transform: rotate(0.8deg);
 }
 
+/* an invitation pencilled under the card */
+.create a {
+  font-family: var(--font-hand);
+  font-size: 21px;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.create strong {
+  font-weight: 400;
+  color: var(--ink);
+  text-decoration: underline wavy var(--crown-dark);
+  text-underline-offset: 5px;
+}
+
+.create a:hover strong {
+  color: var(--gem);
+}
+
 .footer {
   display: flex;
   flex-direction: column;
