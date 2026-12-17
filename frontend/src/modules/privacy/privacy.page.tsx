@@ -30,6 +30,7 @@ const BROWSER_ITEMS = [
   ['Your seat in a room', 'to get you back in after a reload'],
   ['Your favorite language', 'to open the editor in it'],
   ['The code in your editor', 'so a reload never loses it'],
+  ['Your notebook', 'this round\'s only, so a reload never loses it'],
   ['A challenge you are writing', 'so you can finish it later'],
   ['A random visitor id', 'to count people across rooms, see below'],
 ];

@@ -49,6 +49,7 @@ src/
     ├── home/            # name, create or join a room
     ├── room/            # connection, lobby, invite
     ├── game/            # round, editor, results; lsp/ for autocomplete
+    ├── notebook/        # a sheet to draw and write on during a round
     ├── creator/         # write a challenge, then send it to GitHub
     ├── privacy/         # what is kept about players, and forgetting it
     └── language/        # language picker
@@ -59,6 +60,11 @@ solution, the inputs and the GitHub username. The backend runs the
 solution on every input to write the outputs, and the last step opens
 GitHub's editor with the challenge file, ready to become a pull request.
 The draft is kept in the browser until then.
+
+The notebook slides in over the statement, beside the editor: a sheet
+to draw on (perfect-freehand turns the pointer's path into ink), where
+text can be typed or pasted, then moved and resized, and one to write on. It stays in the browser, one round at a time, and can be
+saved as an image or a text file. Nothing of it reaches the server.
 
 The privacy page lists everything kept about players: keep it in step
 when an event gets a field, the browser a new key or the site a third

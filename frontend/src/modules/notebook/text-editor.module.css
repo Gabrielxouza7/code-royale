@@ -1,0 +1,27 @@
+/* over the sheet, at the block's place: the sheet's width is the unit */
+.editor {
+  position: absolute;
+  left: calc(var(--left) * 100%);
+  top: calc(var(--top) * 100%);
+  width: calc(var(--width) * 100cqw + 4px);
+  height: calc(var(--rows) * var(--line) * 100cqw + 2px);
+  padding: 0;
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: calc(var(--size) * 100cqw);
+  line-height: calc(var(--line) * 100cqw);
+  background: rgba(255, 213, 74, 0.12);
+  border: none;
+  outline: 1.5px dashed var(--ink-soft);
+  outline-offset: 3px;
+  border-radius: 2px;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.editor::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.6;
+}

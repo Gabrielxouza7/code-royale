@@ -1,7 +1,7 @@
 {
   "name": "code-royale-frontend",
   "private": true,
-  "version": "0.13.0",
+  "version": "0.14.0",
   "author": "Eduardo Kairalla <eduardokairalla123@gmail.com>",
   "type": "module",
   "scripts": {
@@ -22,6 +22,7 @@
     "canvas-confetti": "^1.9.4",
     "monaco-editor": "0.56.0",
     "motion": "^13.4.3",
+    "perfect-freehand": "^1.2.3",
     "radix-ui": "^1.6.7",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

@@ -1,0 +1,100 @@
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* the colors only matter to the pen and the text */
+.group[data-hidden='true'] {
+  visibility: hidden;
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--ink);
+  background: var(--paper-light);
+  border: 2px solid var(--ink);
+  border-radius: 10px 12px 9px 11px;
+  cursor: pointer;
+  transition:
+    transform var(--duration-fast) var(--ease-bounce),
+    background var(--duration-fast);
+}
+
+.tool svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tool:not(:disabled):hover {
+  transform: rotate(-6deg) scale(1.06);
+}
+
+.tool[aria-pressed='true'] {
+  background: var(--crown);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.tool:disabled {
+  color: var(--ink-soft);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+/* a blob of ink per color, ringed when picked */
+.swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-bounce);
+}
+
+.swatch:hover {
+  transform: scale(1.15);
+}
+
+.swatch[aria-pressed='true'] {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* phones: everything on one row */
+@media (max-width: 640px) {
+  .tools {
+    gap: var(--space-2);
+  }
+
+  .group {
+    gap: 6px;
+  }
+
+  .tool {
+    width: 36px;
+    height: 36px;
+  }
+
+  .swatch {
+    width: 22px;
+    height: 22px;
+  }
+}
