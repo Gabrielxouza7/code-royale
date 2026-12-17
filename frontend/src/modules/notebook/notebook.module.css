@@ -1,0 +1,214 @@
+/* a bookmark sticking out of the left edge: it opens the notebook */
+.tab {
+  position: fixed;
+  top: 50%;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px 5px 10px 4px;
+  font-family: var(--font-hand);
+  font-size: 17px;
+  color: var(--ink);
+  background: var(--crown);
+  border: var(--stroke) solid var(--ink);
+  border-left: none;
+  border-radius: 0 14px 12px 0;
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+  translate: -6px -50%;
+  transition: translate var(--duration-fast) var(--ease-bounce);
+}
+
+.tab:hover {
+  translate: 0 -50%;
+}
+
+.tab span {
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
+
+.tab svg,
+.close svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tab svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* the notebook itself: a sheet over the statement, beside the editor */
+.drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  /* up to the gap between the statement and the editor, so the editor
+     stays in sight: the page's 16px padding, the match's 1280px width,
+     the grid's 32px gap and its 5 of 12 columns */
+  --content: min(1280px, 100vw - 32px);
+  width: calc(
+    (100vw - var(--content)) / 2 + (var(--content) - 32px) * 5 / 12 + 13px
+  );
+  background: var(--paper);
+  border-right: var(--stroke) solid var(--ink);
+  box-shadow: 6px 0 0 var(--ink);
+}
+
+/* the spiral binding along the top */
+.drawer::before {
+  content: '';
+  height: 18px;
+  flex-shrink: 0;
+  background:
+    radial-gradient(circle at 50% 70%, var(--ink) 0 4px, transparent 4.5px)
+      0 0 / 28px 18px repeat-x;
+  border-bottom: 2px dashed var(--ink-soft);
+}
+
+.drawer:focus {
+  outline: none;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.title {
+  font-size: 30px;
+}
+
+.pages {
+  display: flex;
+  gap: var(--space-2);
+  margin-right: auto;
+}
+
+.page {
+  padding: 2px 14px 4px;
+  font-family: var(--font-hand);
+  font-size: 20px;
+  color: var(--ink-soft);
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 12px 10px 13px 9px;
+  cursor: pointer;
+}
+
+.page[aria-selected='true'] {
+  color: var(--ink);
+  background: var(--paper-light);
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  color: var(--ink);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-bounce);
+}
+
+.close:hover {
+  transform: rotate(90deg);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-4);
+  overflow-y: auto;
+}
+
+/* lined paper with a red margin, for written notes */
+.lined {
+  flex: 1;
+  min-height: 320px;
+  padding: 4px 16px 4px 56px;
+  font-family: var(--font-hand);
+  font-size: 21px;
+  line-height: 32px;
+  color: var(--ink);
+  background-color: var(--paper-light);
+  background-image:
+    linear-gradient(90deg, transparent 43px, rgba(229, 56, 59, 0.45) 43px,
+      rgba(229, 56, 59, 0.45) 45px, transparent 45px),
+    linear-gradient(transparent 31px, rgba(47, 111, 208, 0.22) 31px);
+  background-size: 100% 100%, 100% 32px;
+  background-attachment: local;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  resize: none;
+  outline: none;
+}
+
+.lined::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.7;
+}
+
+.hint {
+  font-family: var(--font-hand);
+  font-size: 18px;
+  color: var(--danger);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.footer p {
+  font-family: var(--font-hand);
+  font-size: 17px;
+  color: var(--ink-soft);
+}
+
+/* one column: the notebook over the page's left side */
+@media (max-width: 900px) {
+  .drawer {
+    width: min(440px, 100vw);
+  }
+}
+
+/* phones: the editor's toolbar opens it, and it takes the whole screen */
+@media (max-width: 640px) {
+  .tab {
+    display: none;
+  }
+
+  .drawer {
+    width: 100vw;
+    border-right: none;
+    box-shadow: none;
+  }
+}
