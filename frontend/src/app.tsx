@@ -7,6 +7,7 @@ import { Button } from './components/button/button.tsx';
 import { Notice } from './components/notice/notice.tsx';
 import { Scribble } from './components/scribble/scribble.tsx';
 import { HomePage } from './modules/home/home.page.tsx';
+import { PrivacyPage } from './modules/privacy/privacy.page.tsx';
 import { RoomPage } from './modules/room/room.page.tsx';
 import { lazy } from 'react';
 import { Suspense } from 'react';
@@ -35,6 +36,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/game/:code" element={<RoomPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         <Route
           path="/create"
           element={(
