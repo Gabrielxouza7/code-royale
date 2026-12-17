@@ -27,19 +27,31 @@ and each part's README covers its own settings:
 
 ## Adding a challenge
 
-The easiest way to contribute.
+The easiest way to contribute, and no setup needed.
 
-1. Add a json file to `backend/challenges/`, numbered after the last one,
-   e.g. `034-word-count.json`. The format is in
-   [backend/README.md](backend/README.md#challenges).
-2. Pick the `difficulty` honestly: `easy`, `medium` or `hard`. Hosts filter
-   rounds by it.
-3. Give it at least one example and enough hidden tests to catch wrong
-   answers: edge cases, empty or large inputs, negative numbers.
-4. Solve it yourself in the game, in at least one language, to check the
-   statement and the outputs match.
-5. Run the backend tests: they load the whole catalog and fail on a broken
-   file.
+1. Open [coderoyale.app/create](https://coderoyale.app/create) and follow
+   the five steps: the idea, the statement, your solution, the inputs and
+   your GitHub username. Your solution writes the expected outputs, so
+   they are right by construction.
+2. The last step opens GitHub with the file ready. Commit it, propose the
+   change and create the pull request. It gets the `challenge` label by
+   itself.
+3. The community reviews it in the pull request; once it is merged, the
+   challenge joins the draw, with your name under its title.
+
+Writing the file by hand works too: add a json file to
+`backend/challenges/`, in the format of
+[backend/README.md](backend/README.md#challenges), and run the backend
+tests, which load the whole catalog and fail on a broken file.
+
+What makes a good challenge:
+
+- An honest `difficulty`: `easy`, `medium` or `hard`. Hosts filter
+  rounds by it.
+- A statement that says what the program reads, what it prints and the
+  limits.
+- At least one example, and enough hidden tests to catch wrong answers:
+  edge cases, the smallest and the biggest input, negative numbers.
 
 ## Writing code
 
