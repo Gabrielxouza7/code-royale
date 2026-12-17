@@ -81,3 +81,23 @@ export function clearAllStored(): void {
     // nothing to do
   }
 }
+
+/**
+ * List the keys the site keeps that start a certain way.
+ *
+ * @param {string} start How the keys start, without the app prefix.
+ *
+ * @returns {string[]} The keys, without the app prefix.
+ */
+export function storedKeys(start: string): string[] {
+
+  try {
+    return Object.keys(window.localStorage)
+      .filter((key) => key.startsWith(PREFIX + start))
+      .map((key) => key.slice(PREFIX.length));
+
+  // blocked: nothing stored
+  } catch {
+    return [];
+  }
+}
