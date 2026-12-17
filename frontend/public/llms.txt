@@ -45,3 +45,5 @@ merged, the challenge joins the draw, credited to its author.
 - Rooms live at /game/<code>. They are private, temporary, and not meant to
   be indexed.
 - There are no accounts, ads or payments.
+- Privacy: https://coderoyale.app/privacy says what is kept and for how
+  long: no cookies or trackers, anonymous metrics for 12 months.

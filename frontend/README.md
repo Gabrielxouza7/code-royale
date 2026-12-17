@@ -40,7 +40,7 @@ proxy on the same origin, which is how the published image is built.
 
 ```
 src/
-├── main.tsx, app.tsx    # routes: /, /game/:code and /create
+├── main.tsx, app.tsx    # routes: /, /game/:code, /create, /privacy
 ├── config.ts            # the env vars above
 ├── styles/              # design tokens
 ├── shared/              # http client, errors, storage, sketch helpers
@@ -50,6 +50,7 @@ src/
     ├── room/            # connection, lobby, invite
     ├── game/            # round, editor, results; lsp/ for autocomplete
     ├── creator/         # write a challenge, then send it to GitHub
+    ├── privacy/         # what is kept about players, and forgetting it
     └── language/        # language picker
 ```
 
@@ -58,6 +59,11 @@ solution, the inputs and the GitHub username. The backend runs the
 solution on every input to write the outputs, and the last step opens
 GitHub's editor with the challenge file, ready to become a pull request.
 The draft is kept in the browser until then.
+
+The privacy page lists everything kept about players: keep it in step
+when an event gets a field, the browser a new key or the site a third
+party. Fonts are bundled with @fontsource, so no font provider sees the
+visitors.
 
 The room page switches screens (lobby, round, results) on each state the
 server sends. The editor's code is saved in the browser and synced to the

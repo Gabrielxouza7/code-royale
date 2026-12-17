@@ -61,3 +61,23 @@ export function removeStored(key: string): void {
     // nothing to do
   }
 }
+
+/**
+ * Remove every value the site keeps, leaving other sites' alone.
+ *
+ * @returns {void}
+ */
+export function clearAllStored(): void {
+
+  try {
+    const keys = Object.keys(window.localStorage);
+
+    for (const key of keys.filter((item) => item.startsWith(PREFIX))) {
+      window.localStorage.removeItem(key);
+    }
+
+  // blocked: nothing was stored anyway
+  } catch {
+    // nothing to do
+  }
+}

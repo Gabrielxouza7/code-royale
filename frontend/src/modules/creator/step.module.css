@@ -17,6 +17,13 @@
   line-height: 1.1;
 }
 
+/* links in the lead, inked like the rest of the page's */
+.lead a {
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
 .lead {
   max-width: 60ch;
   font-family: var(--font-hand);

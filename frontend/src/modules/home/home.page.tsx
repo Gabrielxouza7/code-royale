@@ -215,6 +215,8 @@ export function HomePage() {
           <a href={REPO_URL} target="_blank" rel="noreferrer">
             See the code on GitHub
           </a>
+          {' · '}
+          <Link to="/privacy">Privacy</Link>
         </p>
         <p>
           Created by Eduardo Kairalla

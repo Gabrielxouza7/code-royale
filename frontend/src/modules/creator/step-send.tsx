@@ -19,6 +19,7 @@ import { AnimatePresence } from 'motion/react';
 import { motion } from 'motion/react';
 import { useEffect } from 'react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 
 // --- GLOBALS ---
 // how long the copy button shows how the copy went
@@ -126,7 +127,9 @@ export function StepSend({
         <h2 className={step.title}>Send it to the arena</h2>
         <p className={step.lead}>
           It goes to GitHub as a pull request. The community reviews it, and
-          once it is merged it joins the draw, with your name on it.
+          once it is merged it joins the draw, with your name on it. It is
+          public there, solution included, see{' '}
+          <Link to="/privacy">privacy</Link>.
         </p>
       </header>
 
