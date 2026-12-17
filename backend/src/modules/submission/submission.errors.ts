@@ -16,6 +16,15 @@ export class RoundNotRunningError extends AppError {
 }
 
 /**
+ * Raised when running or submitting during the countdown before a round.
+ */
+export class RoundNotStartedError extends AppError {
+  static override readonly MESSAGE = 'The round has not started yet!';
+  static override readonly STATUS_CODE = 409;
+  static override readonly LOG_LEVEL = 'warn';
+}
+
+/**
  * Raised when a player who joined mid round tries to play it.
  */
 export class NotInRoundError extends AppError {

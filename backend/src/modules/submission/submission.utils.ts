@@ -9,6 +9,7 @@ import type { Round } from '../game/game.types.js';
 import type { Room } from '../room/room.types.js';
 import { NotInRoundError } from './submission.errors.js';
 import { RoundNotRunningError } from './submission.errors.js';
+import { RoundNotStartedError } from './submission.errors.js';
 import type { TestStatus } from './submission.types.js';
 import type { Verdict } from './submission.types.js';
 
@@ -115,6 +116,7 @@ export function countStatuses(
  *                                                   player's result.
  *
  * @throws {RoundNotRunningError} When no round is running.
+ * @throws {RoundNotStartedError} When the countdown is not over.
  * @throws {NotInRoundError} When the player is not in the round.
  */
 export function findActiveRound(
@@ -128,6 +130,11 @@ export function findActiveRound(
   // no round, or its time is already up
   if (room.status !== 'PLAYING' || !round || now >= round.endsAt) {
     throw new RoundNotRunningError({ code: room.code, status: room.status });
+  }
+
+  // still counting down: nobody plays before the others
+  if (now < round.startedAt) {
+    throw new RoundNotStartedError({ code: room.code });
   }
 
   const result = round.results.get(playerId);
