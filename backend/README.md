@@ -175,12 +175,21 @@ file stops the server, and the error names it.
   "difficulty": "easy",
   "timeLimitSeconds": 300,
   "examples": [{ "input": "2 5", "output": "7" }],
-  "tests": [{ "input": "-5 2", "output": "-3" }]
+  "tests": [{ "input": "-5 2", "output": "-3" }],
+  "author": "octocat",
+  "solution": {
+    "language": "python",
+    "code": "a, b = map(int, input().split())\nprint(a + b)"
+  }
 }
 ```
 
 Players see the examples. The tests stay on the server and decide the
-score. Outputs are compared after trimming trailing spaces and newlines.
+score. `author` and `solution` are optional: the author is a GitHub
+username, credited under the title in the game, and the solution is the
+reference one, for reviewers only. Neither the tests nor the solution
+ever reach players. Outputs are compared after trimming trailing spaces
+and newlines.
 Keep each test's input under about 30 KB: Piston refuses bigger requests.
 
 Size the tests for a straightforward solution, not only the best one:

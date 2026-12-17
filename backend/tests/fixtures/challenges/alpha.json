@@ -12,5 +12,10 @@
     { "input": "100 230", "output": "330" },
     { "input": "-5 2", "output": "-3" },
     { "input": "999999 1", "output": "1000000" }
-  ]
+  ],
+  "author": "ana-dev",
+  "solution": {
+    "language": "python",
+    "code": "print(sum(map(int, input().split())))  # reference-solution\n"
+  }
 }

@@ -46,7 +46,7 @@ describe('starting', () => {
       .toBe('game_already_started_error');
   });
 
-  it('sends the round without the hidden tests', async () => {
+  it('sends the round without the tests or the solution', async () => {
     const { hostClient, guestClient } = await roomWithTwo();
 
     await hostClient.emit('game:start');
@@ -57,7 +57,10 @@ describe('starting', () => {
       (room.round?.startedAt ?? 0) + TEST_TIMINGS.roundMs,
     );
     expect(room.round?.results).toHaveLength(2);
+    expect(room.round?.challenge.author).toBe('ana-dev');
     expect(JSON.stringify(guestClient.states)).not.toContain('999999');
+    expect(JSON.stringify(guestClient.states))
+      .not.toContain('reference-solution');
   });
 });
 

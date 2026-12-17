@@ -26,6 +26,14 @@ export interface ChallengeCase {
 }
 
 /**
+ * The code that solves a challenge, sent along by whoever wrote it.
+ */
+export interface ChallengeSolution {
+  language: string;
+  code: string;
+}
+
+/**
  * A coding challenge, including the hidden tests.
  */
 export interface Challenge {
@@ -36,10 +44,13 @@ export interface Challenge {
   timeLimitSeconds: number;
   examples: ChallengeCase[];
   tests: ChallengeCase[];
+  // github username of whoever wrote it
+  author?: string | undefined;
+  solution?: ChallengeSolution | undefined;
 }
 
 /**
- * Challenge as sent to clients: no hidden tests.
+ * Challenge as sent to clients: no hidden tests, no solution.
  */
 export interface PublicChallenge {
   id: string;
@@ -48,4 +59,5 @@ export interface PublicChallenge {
   difficulty: ChallengeDifficulty;
   timeLimitSeconds: number;
   examples: ChallengeCase[];
+  author: string | null;
 }

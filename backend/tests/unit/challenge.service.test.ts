@@ -21,6 +21,17 @@ import { it } from 'vitest';
 // --- GLOBALS ---
 const FIXTURES = new URL('../fixtures/challenges/', import.meta.url);
 
+// the least a challenge file needs
+const VALID = {
+  id: 'same',
+  title: 't',
+  description: 'd',
+  difficulty: 'easy',
+  timeLimitSeconds: 1,
+  examples: [{ input: '', output: '' }],
+  tests: [{ input: '', output: '' }],
+};
+
 // --- CODE ---
 /**
  * Write challenge files into a fresh temporary directory.
@@ -53,22 +64,35 @@ describe('ChallengeService.load', () => {
   });
 
   it('refuses repeated ids', () => {
-    const challenge = {
-      id: 'same',
-      title: 't',
-      description: 'd',
-      difficulty: 'easy',
-      timeLimitSeconds: 1,
-      examples: [{ input: '', output: '' }],
-      tests: [{ input: '', output: '' }],
-    };
-
     const directory = directoryWith({
-      'a.json': challenge,
-      'b.json': challenge,
+      'a.json': VALID,
+      'b.json': VALID,
     });
 
     expect(() => ChallengeService.load(directory)).toThrow(/Duplicated/);
+  });
+
+  it('keeps the author and the solution', () => {
+    const challenge = ChallengeService.load(FIXTURES).find('alpha');
+
+    expect(challenge?.author).toBe('ana-dev');
+    expect(challenge?.solution?.language).toBe('python');
+  });
+
+  it('refuses an author that is not a github username', () => {
+    const directory = directoryWith({
+      'a.json': { ...VALID, author: 'not a username' },
+    });
+
+    expect(() => ChallengeService.load(directory)).toThrow(/author/);
+  });
+
+  it('refuses a solution in a language the game does not have', () => {
+    const directory = directoryWith({
+      'a.json': { ...VALID, solution: { language: 'cobol', code: 'x' } },
+    });
+
+    expect(() => ChallengeService.load(directory)).toThrow(/solution/);
   });
 
   it('refuses an empty catalog', () => {
