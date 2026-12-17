@@ -88,6 +88,8 @@ export async function startServer(
     reconnectGraceMs: TEST_TIMINGS.reconnectGraceMs,
     schedulerPollMs: TEST_TIMINGS.schedulerPollMs,
     judgeTimeoutMs: TEST_TIMINGS.judgeTimeoutMs,
+    // rounds start right away, unless a test is about the countdown
+    roundCountdownMs: 0,
     redisKeyPrefix: keyPrefix,
     ...options,
   });

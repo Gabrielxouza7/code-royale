@@ -13,16 +13,22 @@ import type { Round } from './game.types.js';
 
 // --- CODE ---
 /**
- * Start a round for the given players.
+ * Start a round for the given players, after a countdown.
  *
  * @param {Challenge} challenge The challenge of the round.
  * @param {string[]} playerIds Who takes part.
+ * @param {number} countdownMs How long until it starts, 0 for right away.
  *
  * @returns {Round} The new round, ending after the challenge time limit.
  */
-export function createRound(challenge: Challenge, playerIds: string[]): Round {
+export function createRound(
+  challenge: Challenge,
+  playerIds: string[],
+  countdownMs = 0,
+): Round {
 
-  const startedAt = Date.now();
+  // everyone counts down to the same instant, on the server's clock
+  const startedAt = Date.now() + countdownMs;
 
   return {
     id: generateId(),
