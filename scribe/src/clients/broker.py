@@ -6,7 +6,6 @@ Broker: where the events come from. The only module that knows NATS.
 from dataclasses import dataclass
 from nats.aio.client import Client
 from nats.aio.msg import Msg
-from nats.errors import TimeoutError as FetchTimeout
 from nats.js.api import ConsumerConfig
 from typing import Protocol
 
@@ -171,8 +170,9 @@ class Broker:
         try:
             messages = await self._subscription.fetch(batch, timeout=wait)
 
-        # nothing arrived in time
-        except FetchTimeout:
+        # nothing arrived in time: depending on when the wait ran out, the
+        # client raises its own timeout or asyncio's, both a TimeoutError
+        except TimeoutError:
             return []
 
         return [NatsDelivery(message) for message in messages]
